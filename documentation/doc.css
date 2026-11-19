@@ -1,0 +1,113 @@
+/* Reference-page style modeled on the MATLAB function reference pages. */
+:root {
+  --text: #212121;
+  --muted: #616161;
+  --link: #0076a8;
+  --rule: #d6d6d6;
+  --codebg: #f7f7f7;
+  --panelbg: #fafafa;
+  --head: #c45400;
+}
+* { box-sizing: border-box; }
+html { background: #fff; }
+body {
+  margin: 0; color: var(--text); background: #fff;
+  font: 15px/1.55 Arial, Helvetica, "Noto Sans", sans-serif;
+}
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, pre {
+  font-family: Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace;
+  font-size: 0.92em;
+}
+.topbar {
+  background: #2b2b2b; padding: 10px 24px; font-size: 15px;
+}
+.topbar a { color: #fff; font-weight: bold; }
+.layout { display: flex; max-width: 1200px; margin: 0 auto; }
+.toc {
+  flex: 0 0 210px; padding: 24px 16px 24px 24px; font-size: 13px;
+  position: sticky; top: 0; align-self: flex-start;
+  max-height: 100vh; overflow-y: auto;
+}
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 4px 0; }
+.tochead { font-weight: bold; color: var(--muted); margin: 18px 0 6px; }
+.breadcrumb { margin: 0; }
+main { flex: 1; min-width: 0; padding: 16px 32px 48px 24px; }
+main.index { max-width: 900px; margin: 0 auto; }
+.refhead { border-bottom: 1px solid var(--rule); margin-bottom: 8px; }
+h1 { font-size: 30px; font-weight: normal; margin: 12px 0 2px; }
+.purpose { font-size: 17px; color: var(--muted); margin: 0 0 14px; }
+h2 {
+  font-size: 21px; font-weight: normal; color: var(--head);
+  border-bottom: 1px solid var(--rule); padding-bottom: 4px;
+  margin: 32px 0 12px;
+}
+h3 { font-size: 16px; margin: 24px 0 8px; }
+.syntax { margin: 6px 0; }
+.syntax code { font-size: 15px; }
+.syntaxdesc { margin: 0 0 18px; }
+.syntaxdesc > code > b { color: var(--text); }
+pre.code {
+  background: var(--codebg); border: 1px solid #e6e6e6;
+  padding: 10px 14px; overflow-x: auto; margin: 8px 0;
+}
+details.example > summary, details.arg > summary {
+  cursor: pointer; list-style: none;
+}
+details > summary::-webkit-details-marker { display: none; }
+details.example > summary::before, details.arg > summary::before {
+  content: "\25B8"; color: var(--link); display: inline-block;
+  width: 1.1em; transition: transform 0.15s;
+}
+details[open].example > summary::before,
+details[open].arg > summary::before { transform: rotate(90deg); }
+details.example > summary { font-weight: bold; font-size: 16px; }
+details.arg {
+  border-top: 1px solid #ececec; padding: 8px 0 8px 0;
+}
+details.arg > summary { padding-left: 1.1em; text-indent: -1.1em; }
+.argname { font-weight: bold; font-size: 15px; }
+.argtype { color: var(--muted); font-size: 14px; }
+.argtype code { color: var(--text); }
+.default { font-style: italic; }
+.argbody {
+  padding: 4px 0 4px 1.1em; margin-left: 0.1em;
+  border-left: 3px solid #e8e8e8; margin-top: 6px;
+}
+.argbody p { margin: 6px 0 6px 10px; }
+.argbody table, .argbody ul, .argbody ol { margin-left: 10px; }
+.expandall { text-align: right; font-size: 13px; margin: -6px 0 4px; }
+table.fields, table.errors, table.functions {
+  border-collapse: collapse; margin: 8px 0; width: 100%;
+}
+table.fields td, table.errors td, table.functions td {
+  border: 1px solid var(--rule); padding: 6px 10px; vertical-align: top;
+}
+table.fields td:first-child, table.errors td:first-child,
+table.functions td:first-child { white-space: nowrap; width: 1%; }
+table.fields td p, table.errors td p { margin: 0 0 4px; }
+table.fields td table { margin: 4px 0; }
+table.functions td:first-child code { font-weight: bold; }
+.seealso code { font-size: 14px; }
+footer {
+  border-top: 1px solid var(--rule); color: var(--muted); font-size: 12px;
+  padding: 12px 24px; max-width: 1200px; margin: 0 auto;
+}
+@media (max-width: 760px) {
+  .layout { display: block; }
+  .toc { display: none; }
+  main { padding: 12px 16px 32px; }
+  table.fields td:first-child { white-space: normal; }
+}
+@media print {
+  .toc, .topbar, .expandall { display: none; }
+}
+table.options { border-collapse: collapse; margin: 8px 0; }
+table.options th, table.options td {
+  border: 1px solid var(--rule); padding: 4px 12px; text-align: left;
+  vertical-align: top;
+}
+table.options th { background: #f2f2f2; font-weight: bold; }
+table.options td { white-space: nowrap; }

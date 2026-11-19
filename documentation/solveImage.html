@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>solveImage - Plate-solve an image: find its stars, work out where on the sky they are, and optionally plot the result.</title>
+<link rel="stylesheet" href="doc.css">
+<script src="doc.js"></script>
+</head>
+<body>
+<header class="topbar"><a href="index.html">astrometry.net MATLAB Port</a></header>
+<div class="layout">
+<nav class="toc">
+<p class="breadcrumb"><a href="index.html">Functions</a></p>
+<p class="tochead">On this page</p>
+<ul>
+<li><a href="#syntax">Syntax</a></li>
+<li><a href="#description">Description</a></li>
+<li><a href="#examples">Examples</a></li>
+<li><a href="#inputs">Input Arguments</a></li>
+<li><a href="#namevalue">Name-Value Arguments</a></li>
+<li><a href="#outputs">Output Arguments</a></li>
+<li><a href="#errors">Errors and Warnings</a></li>
+<li><a href="#algorithms">Algorithms</a></li>
+<li><a href="#porting">Porting Notes</a></li>
+<li><a href="#seealso">See Also</a></li>
+</ul>
+</nav>
+<main>
+<div class="refhead">
+<h1>solveImage</h1>
+<p class="purpose">Plate-solve an image: find its stars, work out where on the sky they are, and optionally plot the result.</p>
+</div>
+<section id="syntax"><h2>Syntax</h2>
+<div class="syntax"><a href="#desc1"><code>results = solveImage(imageFileName)</code></a></div>
+<div class="syntax"><a href="#desc2"><code>results = solveImage(imageFileName, Name=Value)</code></a></div>
+</section>
+<section id="description"><h2>Description</h2>
+<p class="syntaxdesc" id="desc1"><code><b>results = solveImage(imageFileName)</b></code> solves the image with astrometry.net's default settings: a blind solve over the whole sky and every image scale.</p>
+<p class="syntaxdesc" id="desc2"><code><b>results = solveImage(imageFileName, Name=Value)</b></code> also sets any of the optional arguments below. They include every optional argument of <a href="extractStars.html"><code>extractStars</code></a> and of <a href="solveField.html"><code>solveField</code></a>, with the same names, validation and defaults except where noted.</p>
+<p><code>solveImage</code> is the MATLAB port of astrometry.net's <code>"solve-field"</code> command. It runs the three steps solve-field runs, each of which is also a public function that can be called on its own:</p>
+<ol>
+<li><a href="extractStars.html"><code>extractStars</code></a> finds the stars in the image and writes them to <code>"&lt;image name&gt;.axy"</code>.</li>
+<li><a href="solveField.html"><code>solveField</code></a> plate-solves that star list and, if it solves, writes the solution files: <code>.wcs</code>, <code>.match</code>, <code>.rdls</code>, <code>.corr</code> and <code>.solved</code>.</li>
+<li>If the field solved and <code>CreatePlots</code> is <code>true</code>, <a href="createPlots.html"><code>createPlots</code></a> draws solve-field's three plots: <code>"&lt;image name&gt;-objs.png"</code>, <code>"&lt;image name&gt;-indx.png"</code> and <code>"&lt;image name&gt;-ngc.png"</code>.</li>
+</ol>
+<p>Every output file goes into one folder, by default the image's own folder, as with solve-field. For a JPEG, PNG, TIFF or raw image, the grayscale <code>.pgm</code> and <code>.fits</code> copies that <a href="extractStars.html"><code>extractStars</code></a> makes are deleted once <a href="solveField.html"><code>solveField</code></a> has finished; the <code>.axy</code> is kept.</p>
+</section>
+<section id="examples"><h2>Examples</h2>
+<details class="example" open><summary>Call <code>solveImage</code></summary>
+<pre class="code">r = solveImage(&quot;astroImages/image.jpg&quot;, ...
+    ScaleUnits=&quot;arcsecperpix&quot;, ScaleLow=93.4, ScaleHigh=114.2, ...
+    CreatePlots=true);</pre>
+</details>
+</section>
+<section id="inputs"><h2>Input Arguments</h2>
+<p class="expandall"><a href="#" onclick="return toggleAll(this)">expand all</a></p>
+<details class="arg" id="arg_imageFileName">
+<summary><code class="argname">imageFileName</code> &mdash; Image to solve<br>
+<span class="argtype">string scalar | character vector</span>
+</summary>
+<div class="argbody">
+<p>Path to a JPEG (<code>.jpg</code>, <code>.jpeg</code>), PNG (<code>.png</code>), TIFF (<code>.tif</code>, <code>.tiff</code>), FITS (<code>.fits</code>, <code>.fit</code>, <code>.fts</code>) or camera raw (<code>.cr2</code>, <code>.cr3</code>, <code>.nef</code>, <code>.nrw</code>, <code>.arw</code>, <code>.raf</code>, <code>.orf</code>, <code>.rw2</code>, <code>.pef</code>, <code>.dng</code>) image; see <a href="extractStars.html"><code>extractStars</code></a> for how each is read. Required.</p>
+</div></details>
+</section>
+<section id="namevalue"><h2>Name-Value Arguments</h2>
+<p class="expandall"><a href="#" onclick="return toggleAll(this)">expand all</a></p>
+<p>Specify optional pairs of arguments as <code>Name1=Value1,...,NameN=ValueN</code>, where <code>Name</code> is the argument name and <code>Value</code> is the corresponding value. Name-value arguments must appear after other arguments, but the order of the pairs does not matter.</p>
+<h3>Most often used</h3>
+<details class="arg" id="nv_ScaleLow">
+<summary><code class="argname">ScaleLow</code> &mdash; Lower bound of the image scale<br>
+<span class="argtype"><code>0</code> <span class="default">(default, no lower bound)</span> | nonnegative scalar</span>
+</summary>
+<div class="argbody">
+<p>In the units given by <code>ScaleUnits</code>.</p>
+</div></details>
+<details class="arg" id="nv_ScaleHigh">
+<summary><code class="argname">ScaleHigh</code> &mdash; Upper bound of the image scale<br>
+<span class="argtype"><code>Inf</code> <span class="default">(default, no upper bound)</span> | positive scalar</span>
+</summary>
+<div class="argbody">
+<p>In the units given by <code>ScaleUnits</code>.</p>
+</div></details>
+<details class="arg" id="nv_ScaleUnits">
+<summary><code class="argname">ScaleUnits</code> &mdash; Units of <code>ScaleLow</code> and <code>ScaleHigh</code><br>
+<span class="argtype"><code>&quot;degwidth&quot;</code> <span class="default">(default)</span> | <code>&quot;arcminwidth&quot;</code> | <code>&quot;arcsecperpix&quot;</code> | <code>&quot;focalmm&quot;</code></span>
+</summary>
+<div class="argbody">
+<p><code>"degwidth"</code> and <code>"arcminwidth"</code> give the width of the image, <code>"arcsecperpix"</code> the size of one pixel, and <code>"focalmm"</code> the 35 mm-equivalent focal length, in millimeters, based on the image width.</p>
+</div></details>
+<details class="arg" id="nv_RA">
+<summary><code class="argname">RA</code> &mdash; Right ascension of the field center<br>
+<span class="argtype"><code>NaN</code> <span class="default">(default, unset)</span> | scalar</span>
+</summary>
+<div class="argbody">
+<p>In degrees. Sexagesimal (hh:mm:ss) input is not supported; convert to degrees first.</p>
+</div></details>
+<details class="arg" id="nv_Dec">
+<summary><code class="argname">Dec</code> &mdash; Declination of the field center<br>
+<span class="argtype"><code>NaN</code> <span class="default">(default, unset)</span> | scalar</span>
+</summary>
+<div class="argbody">
+<p>In degrees.</p>
+</div></details>
+<details class="arg" id="nv_Radius">
+<summary><code class="argname">Radius</code> &mdash; Search radius around (<code>RA</code>, <code>Dec</code>)<br>
+<span class="argtype"><code>NaN</code> <span class="default">(default, unset)</span> | scalar</span>
+</summary>
+<div class="argbody">
+<p>Only indexes within this many degrees of (<code>RA</code>, <code>Dec</code>) are searched. Ignored unless <code>RA</code> and <code>Dec</code> are also given.</p>
+</div></details>
+<details class="arg" id="nv_CreatePlots">
+<summary><code class="argname">CreatePlots</code> &mdash; Draw the plots of astrometry.net's solve-field<br>
+<span class="argtype"><code>false</code> <span class="default">(default)</span> | <code>true</code></span>
+</summary>
+<div class="argbody">
+<p><code>true</code> draws <code>"&lt;image name&gt;-objs.png"</code>, <code>"&lt;image name&gt;-indx.png"</code> and <code>"&lt;image name&gt;-ngc.png"</code> next to the solution files (see <a href="createPlots.html"><code>createPlots</code></a>). Nothing is plotted if the field does not solve, or if its solution files could not be written (a warning says so). By default, astrometry.net's solve-field draws them.</p>
+</div></details>
+<details class="arg" id="nv_OutputDirectory">
+<summary><code class="argname">OutputDirectory</code> &mdash; Folder for every output file<br>
+<span class="argtype"><code>&quot;&quot;</code> <span class="default">(default)</span> | string scalar | character vector</span>
+</summary>
+<div class="argbody">
+<p>The <code>.axy</code>, the solution files and the plots all go here. Created if it does not exist. <code>""</code> means the image's own folder.</p>
+</div></details>
+<details class="arg" id="nv_ConsoleOutput">
+<summary><code class="argname">ConsoleOutput</code> &mdash; Print what astrometry.net's solve-field prints<br>
+<span class="argtype"><code>false</code> <span class="default">(default, print nothing)</span> | <code>true</code></span>
+</summary>
+<div class="argbody">
+<p><code>true</code> prints what astrometry.net's solve-field prints at its default log level, including <code>solveImage</code>'s own lines: the input file, <code>"Solving..."</code>, and the field center, size, rotation and parity. Lines about steps the port does not have (image2pnm, the /tmp source plot, the <code>".new"</code> FITS file) are left out. Passed to <a href="extractStars.html"><code>extractStars</code></a>, <a href="solveField.html"><code>solveField</code></a> and <a href="createPlots.html"><code>createPlots</code></a>.</p>
+</div></details>
+<details class="arg" id="nv_DownsampleFactor">
+<summary><code class="argname">DownsampleFactor</code> &mdash; Downsample the image before finding stars<br>
+<span class="argtype"><code>0</code> <span class="default">(default, none)</span> | nonnegative integer</span>
+</summary>
+<div class="argbody">
+<p>Downsampling a large image makes extraction much faster. 0 and 1 both use the image at full resolution, but differ for an 8-bit image (a JPEG, an 8-bit PNG or TIFF, or a FITS image with BITPIX = 8): 0, like solve-field with no <code>--downsample</code>, uses astrometry.net's 8-bit method (a sliding-median background, slower on large images, and the 8-bit defaults of <code>PeakSignificance</code> and <code>SaddleSignificance</code>); 1, like <code>--downsample</code> 1, uses the method every other image uses.</p>
+</div></details>
+<h3>Star extraction (see <a href="extractStars.html"><code>extractStars</code></a>)</h3>
+<details class="arg" id="nv_HalfBox">
+<summary><code class="argname">HalfBox</code> &mdash; Half-size of the background-estimate box<br>
+<span class="argtype"><code>100</code> <span class="default">(default)</span> | positive integer</span>
+</summary>
+<div class="argbody">
+<p>In pixels of the downsampled image. Written to the <code>.axy</code> header as <code>"HALFBOX"</code>. The 8-bit method (see <code>DownsampleFactor</code>) reduces it to fit an image smaller than 2*<code>HalfBox</code>+1 pixels, as astrometry.net does.</p>
+</div></details>
+<details class="arg" id="nv_PsfSigma">
+<summary><code class="argname">PsfSigma</code> &mdash; Width of the assumed Gaussian point-spread function<br>
+<span class="argtype"><code>1.0</code> <span class="default">(default)</span> | positive scalar</span>
+</summary>
+<div class="argbody">
+<p>A standard deviation (sigma) in pixels, not a FWHM.</p>
+</div></details>
+<details class="arg" id="nv_NoiseSigma">
+<summary><code class="argname">NoiseSigma</code> &mdash; Fixed image noise level<br>
+<span class="argtype"><code>0</code> <span class="default">(default, estimate it)</span> | nonnegative scalar</span>
+</summary>
+<div class="argbody">
+<p>In image pixel units.</p>
+</div></details>
+<details class="arg" id="nv_PeakSignificance">
+<summary><code class="argname">PeakSignificance</code> &mdash; Minimum significance of a peak<br>
+<span class="argtype"><code>0</code> <span class="default">(default: 8, or 4 for an 8-bit image with DownsampleFactor 0)</span> | nonnegative scalar</span>
+</summary>
+<div class="argbody">
+<p>In units of the noise sigma.</p>
+</div></details>
+<details class="arg" id="nv_SaddleSignificance">
+<summary><code class="argname">SaddleSignificance</code> &mdash; Saddle level that joins two peaks<br>
+<span class="argtype"><code>0</code> <span class="default">(default: 5, or 2 for an 8-bit image with DownsampleFactor 0)</span> | nonnegative scalar</span>
+</summary>
+<div class="argbody">
+<p>Two peaks joined by a saddle more significant than this (in noise sigmas) are one object.</p>
+</div></details>
+<details class="arg" id="nv_MaxObjectSize">
+<summary><code class="argname">MaxObjectSize</code> &mdash; Largest object that is deblended<br>
+<span class="argtype"><code>2000</code> <span class="default">(default)</span> | positive integer</span>
+</summary>
+<div class="argbody">
+<p>In pixels.</p>
+</div></details>
+<details class="arg" id="nv_GlobalBackground">
+<summary><code class="argname">GlobalBackground</code> &mdash; Fixed global background level<br>
+<span class="argtype"><code>0</code> <span class="default">(default)</span> | scalar</span>
+</summary>
+<div class="argbody">
+<p>Added to the detection limit and moved from each star's flux to its background. A nonzero value also turns off the median background subtraction, as <code>NoBackgroundSubtraction</code> does.</p>
+</div></details>
+<details class="arg" id="nv_NoBackgroundSubtraction">
+<summary><code class="argname">NoBackgroundSubtraction</code> &mdash; Skip the median background subtraction<br>
+<span class="argtype"><code>false</code> <span class="default">(default)</span> | <code>true</code></span>
+</summary>
+<div class="argbody">
+<p><code>true</code> finds the stars in the image as it is, for an image whose background is already near zero.</p>
+</div></details>
+<details class="arg" id="nv_MaxObjects">
+<summary><code class="argname">MaxObjects</code> &mdash; The maximum number of objects to keep<br>
+<span class="argtype"><code>0</code> <span class="default">(default, keep all)</span> | nonnegative integer</span>
+</summary>
+<div class="argbody">
+<p>Keeps the first <code>MaxObjects</code> of the brightness-sorted, uniformized star list (the final cut of astrometry.net's augment-xylist).</p>
+</div></details>
+<details class="arg" id="nv_Invert">
+<summary><code class="argname">Invert</code> &mdash; Negate the image before finding stars<br>
+<span class="argtype"><code>false</code> <span class="default">(default)</span> | <code>true</code></span>
+</summary>
+<div class="argbody">
+<p>For black-on-white images.</p>
+</div></details>
+<h3>Index selection (see <a href="solveField.html"><code>solveField</code></a>)</h3>
+<details class="arg" id="nv_IndexDirectory">
+<summary><code class="argname">IndexDirectory</code> &mdash; Folders that hold the index files<br>
+<span class="argtype"><code>saved setting</code> <span class="default">(default)</span> | string array</span>
+</summary>
+<div class="argbody">
+<p>The default is the folders saved with <a href="astrometrySettings.html"><code>astrometrySettings</code></a>; there is no built-in default, so <code>IndexDirectory</code> or <code>IndexFiles</code> must be saved or given. Like the <code>"add_path"</code> lines of the backend config file of astrometry.net's solve-field. Each folder is scanned, not recursively, as astrometry.net's <code>"autoindex"</code> does (see <code>findIndexFiles</code>), and indexes are tried in the order found.</p>
+</div></details>
+<details class="arg" id="nv_IndexFiles">
+<summary><code class="argname">IndexFiles</code> &mdash; Specific index files to use<br>
+<span class="argtype"><code>saved setting</code> <span class="default">(default, none if not saved)</span> | string array</span>
+</summary>
+<div class="argbody">
+<p>Tried before the indexes in <code>IndexDirectory</code>, like the <code>"index"</code> lines of a backend config file.</p>
+</div></details>
+<details class="arg" id="nv_InParallel">
+<summary><code class="argname">InParallel</code> &mdash; Search all indexes at once<br>
+<span class="argtype"><code>saved setting</code> <span class="default">(default, false if not saved)</span> | <code>true</code> | <code>false</code></span>
+</summary>
+<div class="argbody">
+<p><code>true</code> searches every selected index together, over every field star (up to 1000). <code>false</code> tries them one at a time in a depth-first schedule: field stars 1-10 against every index, then stars 11-20, and so on to 200. The two can accept different solutions for the same field. (The backend config's <code>"inparallel"</code> setting.)</p>
+</div></details>
+<details class="arg" id="nv_IndexMemoryLimit">
+<summary><code class="argname">IndexMemoryLimit</code> &mdash; Index memory budget<br>
+<span class="argtype"><code>saved setting</code> <span class="default">(default, 2048 if not saved)</span> | positive scalar</span>
+</summary>
+<div class="argbody">
+<p>In MB, using each index file's size as a proxy for its memory use. With <code>InParallel</code>, indexes are tried in batches under this limit. Without it, this many MB of indexes stay open between depth ranges instead of being reopened (speed only; the result is the same).</p>
+</div></details>
+<h3>Quad matching (see <a href="solveField.html"><code>solveField</code></a>)</h3>
+<details class="arg" id="nv_Parity">
+<summary><code class="argname">Parity</code> &mdash; Image parities to try<br>
+<span class="argtype"><code>&quot;both&quot;</code> <span class="default">(default)</span> | <code>&quot;pos&quot;</code> | <code>&quot;neg&quot;</code></span>
+</summary>
+<div class="argbody">
+<p>Whether the image may be mirrored relative to the sky. <code>"pos"</code> or <code>"neg"</code> tries only that parity, which makes the search faster when the parity is known.</p>
+</div></details>
+<details class="arg" id="nv_Depth">
+<summary><code class="argname">Depth</code> &mdash; Ranges of field stars to try, by brightness rank<br>
+<span class="argtype"><code>zeros(0,2)</code> <span class="default">(default)</span> | N-by-2 matrix of positive integers</span>
+</summary>
+<div class="argbody">
+<p>Each row is a [low high] range of rank (1 is the brightest star), tried in order; each range adds the quads whose faintest star falls in it. The default is the engine's own: [1 10; 11 20; ...; 191 200] without <code>InParallel</code>, or every star (up to 1000) with it.</p>
+</div></details>
+<details class="arg" id="nv_QuadSizeMin">
+<summary><code class="argname">QuadSizeMin</code> &mdash; Smallest quad to try<br>
+<span class="argtype"><code>0.1</code> <span class="default">(default)</span> | positive scalar</span>
+</summary>
+<div class="argbody">
+<p>As a fraction of the smaller image dimension.</p>
+</div></details>
+<details class="arg" id="nv_QuadSizeMax">
+<summary><code class="argname">QuadSizeMax</code> &mdash; Largest quad to try<br>
+<span class="argtype"><code>1.0</code> <span class="default">(default)</span> | positive scalar</span>
+</summary>
+<div class="argbody">
+<p>As a fraction of the image diagonal.</p>
+</div></details>
+<details class="arg" id="nv_CodeTolerance">
+<summary><code class="argname">CodeTolerance</code> &mdash; Matching distance for quad codes<br>
+<span class="argtype"><code>0.01</code> <span class="default">(default)</span> | positive scalar</span>
+</summary>
+<div class="argbody">
+<p>How close the shape code of a field quad must be to that of an index quad for the two to match.</p>
+</div></details>
+<details class="arg" id="nv_PixelError">
+<summary><code class="argname">PixelError</code> &mdash; Positional error of the field stars<br>
+<span class="argtype"><code>1.0</code> <span class="default">(default)</span> | positive scalar</span>
+</summary>
+<div class="argbody">
+<p>In pixels; used in verification.</p>
+</div></details>
+<h3>Verification (see <a href="solveField.html"><code>solveField</code></a>)</h3>
+<details class="arg" id="nv_VerifyUniformize">
+<summary><code class="argname">VerifyUniformize</code> &mdash; Uniformize the field stars in verification<br>
+<span class="argtype"><code>true</code> <span class="default">(default)</span> | <code>false</code></span>
+</summary>
+<div class="argbody">
+<p><code>false</code> scores the field stars in brightness order, without first spreading them evenly over a grid.</p>
+</div></details>
+<details class="arg" id="nv_VerifyDedup">
+<summary><code class="argname">VerifyDedup</code> &mdash; Deduplicate the field stars in verification<br>
+<span class="argtype"><code>true</code> <span class="default">(default)</span> | <code>false</code></span>
+</summary>
+<div class="argbody">
+<p><code>false</code> keeps field stars that lie close to a brighter one, instead of dropping them as duplicates. astrometry.net's solve-field never deduplicates (it always writes ANVERDUP = F to the <code>.axy</code>, so its <code>--no-verify-dedup</code> changes nothing); the default here keeps the solver's own default, deduplication on. Tested against solve-field, the results have been the same either way.</p>
+</div></details>
+<details class="arg" id="nv_OddsToTuneUp">
+<summary><code class="argname">OddsToTuneUp</code> &mdash; Odds at which to tune up a match<br>
+<span class="argtype"><code>1e6</code> <span class="default">(default)</span> | positive scalar</span>
+</summary>
+<div class="argbody">
+<p>A match this good, but not good enough to solve, is refined and tested again.</p>
+</div></details>
+<details class="arg" id="nv_OddsToSolve">
+<summary><code class="argname">OddsToSolve</code> &mdash; Odds at which the field is solved<br>
+<span class="argtype"><code>1e9</code> <span class="default">(default)</span> | positive scalar</span>
+</summary>
+<div class="argbody">
+<p>A match this good solves the field.</p>
+</div></details>
+<details class="arg" id="nv_OddsToReject">
+<summary><code class="argname">OddsToReject</code> &mdash; Odds at which a match is rejected<br>
+<span class="argtype"><code>1e-100</code> <span class="default">(default)</span> | positive scalar</span>
+</summary>
+<div class="argbody">
+<p>Verification of a match stops, and the match is rejected, once its odds fall below this.</p>
+</div></details>
+<details class="arg" id="nv_OddsToStopLooking">
+<summary><code class="argname">OddsToStopLooking</code> &mdash; Odds at which to stop adding stars<br>
+<span class="argtype"><code>Inf</code> <span class="default">(default)</span> | positive scalar</span>
+</summary>
+<div class="argbody">
+<p>Verification of a match stops once its odds pass this.</p>
+</div></details>
+<h3>WCS fitting (see <a href="solveField.html"><code>solveField</code></a>)</h3>
+<details class="arg" id="nv_Tweak">
+<summary><code class="argname">Tweak</code> &mdash; Fit SIP distortion terms to the solution<br>
+<span class="argtype"><code>true</code> <span class="default">(default)</span> | <code>false</code></span>
+</summary>
+<div class="argbody">
+<p><code>false</code> skips the final SIP fit: the solution is a TAN WCS, unless a tune-up already fitted linear SIP terms.</p>
+</div></details>
+<details class="arg" id="nv_TweakOrder">
+<summary><code class="argname">TweakOrder</code> &mdash; Polynomial order of the SIP distortion terms<br>
+<span class="argtype"><code>2</code> <span class="default">(default)</span> | positive integer</span>
+</summary>
+<div class="argbody">
+<p>Used when <code>Tweak</code> is <code>true</code>.</p>
+</div></details>
+<details class="arg" id="nv_CrpixCenter">
+<summary><code class="argname">CrpixCenter</code> &mdash; Put the WCS reference pixel at the image center<br>
+<span class="argtype"><code>false</code> <span class="default">(default)</span> | <code>true</code></span>
+</summary>
+<div class="argbody">
+<p><code>true</code> puts the reference pixel (CRPIX) of the solution at the center of the image.</p>
+</div></details>
+<details class="arg" id="nv_Crpix">
+<summary><code class="argname">Crpix</code> &mdash; WCS reference pixel<br>
+<span class="argtype"><code>[NaN NaN]</code> <span class="default">(default, unset)</span> | <code>1-by-2 vector</code></span>
+</summary>
+<div class="argbody">
+<p>[x y] in FITS (1-based) pixel coordinates. Truncated to integers, as the engine reads them from the <code>.axy</code> header as integers; one left NaN counts as 0. Giving both <code>Crpix</code> and <code>CrpixCenter</code> is an error.</p>
+</div></details>
+<h3>Output and diagnostics</h3>
+<details class="arg" id="nv_WriteFiles">
+<summary><code class="argname">WriteFiles</code> &mdash; Write the solution files<br>
+<span class="argtype"><code>true</code> <span class="default">(default)</span> | <code>false</code></span>
+</summary>
+<div class="argbody">
+<p><code>true</code> writes <code>"&lt;image name&gt;.wcs"</code>, <code>"&lt;image name&gt;.match"</code>, <code>"&lt;image name&gt;.rdls"</code>, <code>"&lt;image name&gt;.corr"</code> and the <code>"&lt;image name&gt;.solved"</code> marker next to the <code>.axy</code>; nothing is written if the field does not solve. The plots are drawn from these files, so <code>CreatePlots=true</code> with <code>WriteFiles=false</code> is an error. (In <a href="solveField.html"><code>solveField</code></a> the default is <code>false</code>.)</p>
+</div></details>
+<details class="arg" id="nv_Verbose">
+<summary><code class="argname">Verbose</code> &mdash; Amount of logging<br>
+<span class="argtype"><code>0</code> <span class="default">(default)</span> | <code>1</code> | <code>2</code> | <code>3</code></span>
+</summary>
+<div class="argbody">
+<p>astrometry.net's log levels (<code>util/log.h</code>): 0 none, 1 errors, 2 messages, 3 verbose. Above 0, the log goes to <code>"&lt;image name&gt;.log"</code> next to the <code>.axy</code>.</p>
+</div></details>
+<details class="arg" id="nv_MatchAstrometrySort">
+<summary><code class="argname">MatchAstrometrySort</code> &mdash; Reproduce astrometry.net 0.97's sort order<br>
+<span class="argtype"><code>true</code> <span class="default">(default)</span> | <code>false</code></span>
+</summary>
+<div class="argbody">
+<p><code>true</code> sorts with <code>astrometrySortOrder</code>, which puts tied values in the same order as astrometry.net 0.97 does; <code>false</code> uses MATLAB's stable sort (the tie order of glibc and of astrometry.net 0.78). Passed to <a href="extractStars.html"><code>extractStars</code></a> and <a href="solveField.html"><code>solveField</code></a>.</p>
+</div></details>
+</section>
+<section id="outputs"><h2>Output Arguments</h2>
+<p class="expandall"><a href="#" onclick="return toggleAll(this)">expand all</a></p>
+<details class="arg" id="out_results">
+<summary><code class="argname">results</code> &mdash; What was found and written<br>
+<span class="argtype">struct with these fields:</span>
+</summary>
+<div class="argbody">
+<table class="fields"><tbody>
+<tr><td><code>solved</code></td><td><p><code>true</code> if the field was solved.</p></td></tr>
+<tr><td><code>solution</code></td><td><p>The solution as astrometry.net's solve-field reports it (read back from the <code>.wcs</code> file), or <code>[]</code> if the field did not solve:</p>
+<table class="fields"><tbody>
+<tr><td><code>ra</code>, <code>dec</code></td><td><p>Field center, in degrees.</p></td></tr>
+<tr><td><code>pixelScale</code></td><td><p>Arcseconds per pixel.</p></td></tr>
+<tr><td><code>fieldWidth</code>, <code>fieldHeight</code></td><td><p>Field size, in <code>fieldUnits</code>.</p></td></tr>
+<tr><td><code>fieldUnits</code></td><td><p><code>"arcseconds"</code>, <code>"arcminutes"</code> or <code>"degrees"</code>.</p></td></tr>
+<tr><td><code>rotation</code></td><td><p>Up is this many degrees E of N.</p></td></tr>
+<tr><td><code>parity</code></td><td><p><code>"pos"</code> or <code>"neg"</code>.</p></td></tr>
+<tr><td><code>wcs</code></td><td><p>The TAN-SIP solution, a <code>sip_t</code> struct (see <code>plotHelpers.readWcs</code>).</p></td></tr>
+</tbody></table></td></tr>
+<tr><td><code>objects</code></td><td><p>Constellations, named stars and NGC/IC objects in the field (solve-field's <code>"Your field contains:"</code> list), as a string array. Empty unless plots were made.</p></td></tr>
+<tr><td><code>extraction</code></td><td><p><a href="extractStars.html"><code>extractStars</code></a>' results struct.</p></td></tr>
+<tr><td><code>solve</code></td><td><p><a href="solveField.html"><code>solveField</code></a>'s results struct.</p></td></tr>
+<tr><td><code>files</code></td><td><p>Struct of the names of the files written: axy, wcs, match, rdls, corr, solved, <code>objsPlot</code>, <code>indxPlot</code> and <code>ngcPlot</code> (<code>""</code> for any not written).</p></td></tr>
+<tr><td><code>outputDirectory</code></td><td><p>The folder the files were written to.</p></td></tr>
+<tr><td><code>timing</code></td><td><p>Struct of seconds spent: extract, solve, plots and total.</p></td></tr>
+</tbody></table>
+</div></details>
+</section>
+<section id="errors"><h2>Errors and Warnings</h2>
+<table class="errors"><tbody>
+<tr><td><code>solveImage:plotsNeedFiles</code></td><td><p>(error) <code>CreatePlots</code> is <code>true</code> but <code>WriteFiles</code> is <code>false</code>.</p></td></tr>
+<tr><td><code>solveImage:noIndexes</code></td><td><p>(error) <code>IndexDirectory</code> and <code>IndexFiles</code> are both empty: none was given and none is saved with <a href="astrometrySettings.html"><code>astrometrySettings</code></a>.</p></td></tr>
+<tr><td><code>solveImage:plotsSkipped</code></td><td><p>(warning) The field solved, but the solution files could not be written, so no plots were made.</p></td></tr>
+</tbody></table>
+<p>Argument validation errors, and errors from <a href="extractStars.html"><code>extractStars</code></a>, <a href="solveField.html"><code>solveField</code></a> and <a href="createPlots.html"><code>createPlots</code></a>, are passed through unchanged.</p>
+</section>
+<section id="algorithms"><h2>Algorithms</h2>
+<p>The whole pipeline of PlateSolvingAlgorithm.md, section 1.2: <a href="extractStars.html"><code>extractStars</code></a> is stage 1 (Part 2), and <a href="solveField.html"><code>solveField</code></a> is stages 2-8 (Parts 3-6). The plots are not covered there.</p>
+</section>
+<section id="porting"><h2>Porting Notes</h2>
+<p>Ports the following from astrometry.net 0.97:</p>
+<ul>
+<li>solve-field (<code>solver/solve-field.c</code>)</li>
+<li>the extraction half of <code>augment_xylist</code> (<code>solver/augment-xylist.c</code>)</li>
+</ul>
+<p>The ported code attempts to produce the same solution, output files and plots as solve-field.</p>
+<p>Not ported from astrometry.net:</p>
+<ul>
+<li>image2pnm (images are read directly)</li>
+<li>the <code>".new"</code> FITS file</li>
+<li>the /tmp source plot</li>
+<li>sexagesimal <code>RA</code> and <code>Dec</code></li>
+</ul>
+<p>Each name-value argument and the option of astrometry.net's solve-field or image2xy that does the same. A dash means there is none; <code>"(false)"</code> marks an option that does what <code>false</code> does.</p>
+<table class="options"><thead><tr><th>MATLAB Name-Value Argument</th><th>astrometry.net solve-field option</th><th>astrometry.net image2xy option</th></tr></thead><tbody>
+<tr><td><a href="#nv_ScaleLow"><code>ScaleLow</code></a></td><td><code>-L</code>, <code>--scale-low</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_ScaleHigh"><code>ScaleHigh</code></a></td><td><code>-H</code>, <code>--scale-high</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_ScaleUnits"><code>ScaleUnits</code></a></td><td><code>-u</code>, <code>--scale-units</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_RA"><code>RA</code></a></td><td><code>-3</code>, <code>--ra</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_Dec"><code>Dec</code></a></td><td><code>-4</code>, <code>--dec</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_Radius"><code>Radius</code></a></td><td><code>-5</code>, <code>--radius</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_CreatePlots"><code>CreatePlots</code></a></td><td><code>-p</code>, <code>--no-plots</code> (<code>false</code>)</td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_OutputDirectory"><code>OutputDirectory</code></a></td><td><code>-D</code>, <code>--dir</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_ConsoleOutput"><code>ConsoleOutput</code></a></td><td>&mdash;</td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_DownsampleFactor"><code>DownsampleFactor</code></a></td><td><code>-z</code>, <code>--downsample</code></td><td><code>-d</code></td></tr>
+<tr><td><a href="#nv_HalfBox"><code>HalfBox</code></a></td><td>&mdash;</td><td><code>-s</code></td></tr>
+<tr><td><a href="#nv_PsfSigma"><code>PsfSigma</code></a></td><td>&mdash;</td><td><code>-w</code></td></tr>
+<tr><td><a href="#nv_NoiseSigma"><code>NoiseSigma</code></a></td><td><code>--sigma</code></td><td><code>-g</code></td></tr>
+<tr><td><a href="#nv_PeakSignificance"><code>PeakSignificance</code></a></td><td><code>--nsigma</code></td><td><code>-p</code></td></tr>
+<tr><td><a href="#nv_SaddleSignificance"><code>SaddleSignificance</code></a></td><td>&mdash;</td><td><code>-a</code></td></tr>
+<tr><td><a href="#nv_MaxObjectSize"><code>MaxObjectSize</code></a></td><td>&mdash;</td><td><code>-m</code></td></tr>
+<tr><td><a href="#nv_GlobalBackground"><code>GlobalBackground</code></a></td><td>&mdash;</td><td><code>-G</code></td></tr>
+<tr><td><a href="#nv_NoBackgroundSubtraction"><code>NoBackgroundSubtraction</code></a></td><td><code>--no-background-subtraction</code></td><td><code>-b</code></td></tr>
+<tr><td><a href="#nv_MaxObjects"><code>MaxObjects</code></a></td><td><code>--objs</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_Invert"><code>Invert</code></a></td><td><code>--invert</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_IndexDirectory"><code>IndexDirectory</code></a></td><td><code>--index-dir</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_IndexFiles"><code>IndexFiles</code></a></td><td><code>--index-file</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_InParallel"><code>InParallel</code></a></td><td>&mdash;</td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_IndexMemoryLimit"><code>IndexMemoryLimit</code></a></td><td>&mdash;</td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_Parity"><code>Parity</code></a></td><td><code>-8</code>, <code>--parity</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_Depth"><code>Depth</code></a></td><td><code>-d</code>, <code>--depth</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_QuadSizeMin"><code>QuadSizeMin</code></a></td><td><code>-q</code>, <code>--quad-size-min</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_QuadSizeMax"><code>QuadSizeMax</code></a></td><td><code>-Q</code>, <code>--quad-size-max</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_CodeTolerance"><code>CodeTolerance</code></a></td><td><code>-c</code>, <code>--code-tolerance</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_PixelError"><code>PixelError</code></a></td><td><code>-E</code>, <code>--pixel-error</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_VerifyUniformize"><code>VerifyUniformize</code></a></td><td><code>--no-verify-uniformize</code> (<code>false</code>)</td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_VerifyDedup"><code>VerifyDedup</code></a></td><td><code>--no-verify-dedup</code> (<code>false</code>)</td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_OddsToTuneUp"><code>OddsToTuneUp</code></a></td><td><code>--odds-to-tune-up</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_OddsToSolve"><code>OddsToSolve</code></a></td><td><code>--odds-to-solve</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_OddsToReject"><code>OddsToReject</code></a></td><td><code>--odds-to-reject</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_OddsToStopLooking"><code>OddsToStopLooking</code></a></td><td><code>--odds-to-stop-looking</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_Tweak"><code>Tweak</code></a></td><td><code>-T</code>, <code>--no-tweak</code> (<code>false</code>)</td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_TweakOrder"><code>TweakOrder</code></a></td><td><code>-t</code>, <code>--tweak-order</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_CrpixCenter"><code>CrpixCenter</code></a></td><td><code>--crpix-center</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_Crpix"><code>Crpix</code></a></td><td><code>--crpix-x</code>, <code>--crpix-y</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_WriteFiles"><code>WriteFiles</code></a></td><td>&mdash;</td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_Verbose"><code>Verbose</code></a></td><td><code>-v</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_MatchAstrometrySort"><code>MatchAstrometrySort</code></a></td><td>&mdash;</td><td>&mdash;</td></tr>
+</tbody></table>
+<p>Options of astrometry.net's solve-field that are not supported:</p>
+<ul>
+<li>input: <code>--files-on-stdin</code>, <code>--batch</code>, <code>--fits-image</code> (the file extension decides) and <code>--extension</code> (the primary HDU is always read)</li>
+<li>star-list input: <code>--fields</code>, <code>--width</code>, <code>--height</code>, <code>--x-column</code>, <code>--y-column</code>, <code>--sort-column</code> and <code>--sort-ascending</code> (<code>solveImage</code> takes images only; <a href="solveField.html"><code>solveField</code></a> reads a <code>.axy</code>)</li>
+<li>source extraction: <code>--use-source-extractor</code>, <code>--source-extractor-config</code>, <code>--source-extractor-path</code>, <code>--no-remove-lines</code>, <code>--uniformize</code>, <code>--resort</code> and <code>--xscale</code></li>
+<li>solving: <code>--cpulimit</code>, <code>--cancel</code>, <code>--predistort</code>, <code>--guess-scale</code>, <code>--verify</code>, <code>--verify-ext</code>, and <code>--config</code> or <code>--backend-config</code> (<a href="astrometrySettings.html"><code>astrometrySettings</code></a> takes the place of the config file)</li>
+<li>output file names: <code>--out</code>, <code>--wcs</code>, <code>--match</code>, <code>--rdls</code>, <code>--corr</code>, <code>--solved</code>, <code>--solved-in</code>, <code>--axy</code>, <code>--temp-axy</code>, <code>--keep-xylist</code>, <code>--pnm</code> and <code>--force-ppm</code> (the files are always named after the image)</li>
+<li>extra outputs: <code>--new-fits</code>, <code>--index-xyls</code>, <code>--kmz</code>, <code>--scamp</code>, <code>--scamp-config</code>, <code>--scamp-ref</code>, <code>--sort-rdls</code>, <code>--tag</code> and <code>--tag-all</code></li>
+<li>plots: <code>--plot-scale</code> and <code>--plot-bg</code></li>
+<li>running: <code>--overwrite</code>, <code>--continue</code> and <code>--skip-solved</code> (existing output files are always overwritten), <code>--just-augment</code>, <code>--dont-augment</code>, <code>--temp-dir</code>, <code>--no-delete-temp</code>, <code>--timestamp</code>, <code>--use-wget</code>, <code>--version</code> and <code>--help</code></li>
+</ul>
+<p>An existing WCS in a FITS image's header is never verified: the port behaves as if <code>--no-verify</code> were given.</p>
+</section>
+<section id="seealso"><h2>See Also</h2>
+<p class="seealso"><a href="extractStars.html"><code>extractStars</code></a> | <a href="solveField.html"><code>solveField</code></a> | <a href="createPlots.html"><code>createPlots</code></a> | <a href="astrometrySettings.html"><code>astrometrySettings</code></a></p>
+</section>
+</main>
+</div>
+<footer>Generated from the help text of <code>solveImage.m</code>.
+Type <code>help solveImage</code> in MATLAB for the same information.</footer>
+</body>
+</html>

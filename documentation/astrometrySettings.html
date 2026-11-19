@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>astrometrySettings - Save where the index files are, and how to search them.</title>
+<link rel="stylesheet" href="doc.css">
+<script src="doc.js"></script>
+</head>
+<body>
+<header class="topbar"><a href="index.html">astrometry.net MATLAB Port</a></header>
+<div class="layout">
+<nav class="toc">
+<p class="breadcrumb"><a href="index.html">Functions</a></p>
+<p class="tochead">On this page</p>
+<ul>
+<li><a href="#syntax">Syntax</a></li>
+<li><a href="#description">Description</a></li>
+<li><a href="#examples">Examples</a></li>
+<li><a href="#namevalue">Name-Value Arguments</a></li>
+<li><a href="#outputs">Output Arguments</a></li>
+<li><a href="#errors">Errors</a></li>
+<li><a href="#porting">Porting Notes</a></li>
+<li><a href="#seealso">See Also</a></li>
+</ul>
+</nav>
+<main>
+<div class="refhead">
+<h1>astrometrySettings</h1>
+<p class="purpose">Save where the index files are, and how to search them.</p>
+</div>
+<section id="syntax"><h2>Syntax</h2>
+<div class="syntax"><a href="#desc1"><code>astrometrySettings(Name=Value)</code></a></div>
+<div class="syntax"><a href="#desc2"><code>astrometrySettings()</code></a></div>
+<div class="syntax"><a href="#desc3"><code>settings = astrometrySettings(___)</code></a></div>
+</section>
+<section id="description"><h2>Description</h2>
+<p class="syntaxdesc" id="desc1"><code><b>astrometrySettings(Name=Value)</b></code> saves the settings given and leaves the others as they are. The settings are kept for this user across MATLAB sessions.</p>
+<p class="syntaxdesc" id="desc2"><code><b>astrometrySettings()</b></code> prints the current settings.</p>
+<p class="syntaxdesc" id="desc3"><code><b>settings = astrometrySettings(___)</b></code> returns the current settings instead of printing them.</p>
+<p><code>astrometrySettings</code> saves the settings that describe this computer rather than any one image: the folders that hold the index files, and how much of them to search at once. <a href="solveImage.html"><code>solveImage</code></a> and <a href="solveField.html"><code>solveField</code></a> use the saved settings as the defaults of their <code>IndexDirectory</code>, <code>IndexFiles</code>, <code>InParallel</code> and <code>IndexMemoryLimit</code> arguments; a value passed in a call still takes precedence. Run it once after installing the port and downloading the index files, and again only if the index files move or more are added.</p>
+</section>
+<section id="examples"><h2>Examples</h2>
+<details class="example" open><summary>Call <code>astrometrySettings</code></summary>
+<pre class="code">astrometrySettings(IndexDirectory=[&quot;indexes/5200&quot;, &quot;indexes/4100&quot;])</pre>
+</details>
+</section>
+<section id="namevalue"><h2>Name-Value Arguments</h2>
+<p class="expandall"><a href="#" onclick="return toggleAll(this)">expand all</a></p>
+<p>Specify optional pairs of arguments as <code>Name1=Value1,...,NameN=ValueN</code>, where <code>Name</code> is the argument name and <code>Value</code> is the corresponding value. Name-value arguments must appear after other arguments, but the order of the pairs does not matter.</p>
+<details class="arg" id="nv_IndexDirectory">
+<summary><code class="argname">IndexDirectory</code> &mdash; Folders that hold the index files<br>
+<span class="argtype">string array</span>
+</summary>
+<div class="argbody">
+<p>Each folder must exist and hold at least one <code>.fits</code> file. Saved as full paths. Searched in the order given; see <a href="solveField.html"><code>solveField</code></a>. An empty value removes the setting. There is no built-in default: until this or <code>IndexFiles</code> is saved, <a href="solveImage.html"><code>solveImage</code></a> and <a href="solveField.html"><code>solveField</code></a> need <code>IndexDirectory</code> or <code>IndexFiles</code> in each call.</p>
+</div></details>
+<details class="arg" id="nv_IndexFiles">
+<summary><code class="argname">IndexFiles</code> &mdash; Specific index files to use<br>
+<span class="argtype">string array</span>
+</summary>
+<div class="argbody">
+<p>Each file must exist. Saved as full paths. An empty value removes the setting. If not saved, no files are added to those found in <code>IndexDirectory</code>.</p>
+</div></details>
+<details class="arg" id="nv_InParallel">
+<summary><code class="argname">InParallel</code> &mdash; Search all indexes at once<br>
+<span class="argtype"><code>true</code> | <code>false</code></span>
+</summary>
+<div class="argbody">
+<p>If not saved, <code>false</code>. See <a href="solveField.html"><code>solveField</code></a>.</p>
+</div></details>
+<details class="arg" id="nv_IndexMemoryLimit">
+<summary><code class="argname">IndexMemoryLimit</code> &mdash; Index memory budget<br>
+<span class="argtype">positive scalar</span>
+</summary>
+<div class="argbody">
+<p>In MB. If not saved, 2048. See <a href="solveField.html"><code>solveField</code></a>.</p>
+</div></details>
+<details class="arg" id="nv_Reset">
+<summary><code class="argname">Reset</code> &mdash; Remove every saved setting<br>
+<span class="argtype"><code>false</code> <span class="default">(default)</span> | <code>true</code></span>
+</summary>
+<div class="argbody">
+<p><code>true</code> removes the saved settings before any others given are saved.</p>
+</div></details>
+</section>
+<section id="outputs"><h2>Output Arguments</h2>
+<p class="expandall"><a href="#" onclick="return toggleAll(this)">expand all</a></p>
+<details class="arg" id="out_settings">
+<summary><code class="argname">settings</code> &mdash; The current settings<br>
+</summary>
+<div class="argbody">
+<p>struct with fields <code>IndexDirectory</code>, <code>IndexFiles</code>, <code>InParallel</code> and <code>IndexMemoryLimit</code>: each the saved value, or the value used when it is not saved.</p>
+</div></details>
+</section>
+<section id="errors"><h2>Errors</h2>
+<table class="errors"><tbody>
+<tr><td><code>astrometrySettings:notAFolder</code></td><td><p>An <code>IndexDirectory</code> folder does not exist.</p></td></tr>
+<tr><td><code>astrometrySettings:noIndexFiles</code></td><td><p>An <code>IndexDirectory</code> folder holds no <code>.fits</code> files.</p></td></tr>
+<tr><td><code>astrometrySettings:notAFile</code></td><td><p>An <code>IndexFiles</code> file does not exist.</p></td></tr>
+</tbody></table>
+</section>
+<section id="porting"><h2>Porting Notes</h2>
+<p>Takes the place of the backend config file of astrometry.net's solve-field (astrometry.cfg): <code>IndexDirectory</code> for its <code>"add_path"</code> lines, <code>IndexFiles</code> for its <code>"index"</code> lines, and <code>InParallel</code> for its <code>"inparallel"</code> line. Every <code>.fits</code> file in each folder is used, as with its <code>"autoindex"</code> line. Its other settings (<code>"cpulimit"</code>, <code>"minwidth"</code>, <code>"maxwidth"</code> and <code>"depths"</code>) are not supported here; Depth is a <a href="solveImage.html"><code>solveImage</code></a> and <a href="solveField.html"><code>solveField</code></a> argument.</p>
+<p>The settings are MATLAB preferences (setpref, group <code>"astrometrySettings"</code>). MATLAB keeps preferences per release: when a new release is installed, accept its offer to import the previous release's settings, or run <code>astrometrySettings</code> again.</p>
+</section>
+<section id="seealso"><h2>See Also</h2>
+<p class="seealso"><a href="solveImage.html"><code>solveImage</code></a> | <a href="solveField.html"><code>solveField</code></a></p>
+</section>
+</main>
+</div>
+<footer>Generated from the help text of <code>astrometrySettings.m</code>.
+Type <code>help astrometrySettings</code> in MATLAB for the same information.</footer>
+</body>
+</html>

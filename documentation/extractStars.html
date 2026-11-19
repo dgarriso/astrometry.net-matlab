@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>extractStars - Find the stars in an image and write them to a .axy file.</title>
+<link rel="stylesheet" href="doc.css">
+<script src="doc.js"></script>
+</head>
+<body>
+<header class="topbar"><a href="index.html">astrometry.net MATLAB Port</a></header>
+<div class="layout">
+<nav class="toc">
+<p class="breadcrumb"><a href="index.html">Functions</a></p>
+<p class="tochead">On this page</p>
+<ul>
+<li><a href="#syntax">Syntax</a></li>
+<li><a href="#description">Description</a></li>
+<li><a href="#examples">Examples</a></li>
+<li><a href="#inputs">Input Arguments</a></li>
+<li><a href="#namevalue">Name-Value Arguments</a></li>
+<li><a href="#outputs">Output Arguments</a></li>
+<li><a href="#errors">Errors</a></li>
+<li><a href="#algorithms">Algorithms</a></li>
+<li><a href="#porting">Porting Notes</a></li>
+<li><a href="#seealso">See Also</a></li>
+</ul>
+</nav>
+<main>
+<div class="refhead">
+<h1>extractStars</h1>
+<p class="purpose">Find the stars in an image and write them to a <code>.axy</code> file.</p>
+</div>
+<section id="syntax"><h2>Syntax</h2>
+<div class="syntax"><a href="#desc1"><code>results = extractStars(imageFileName)</code></a></div>
+<div class="syntax"><a href="#desc2"><code>results = extractStars(imageFileName, Name=Value)</code></a></div>
+</section>
+<section id="description"><h2>Description</h2>
+<p class="syntaxdesc" id="desc1"><code><b>results = extractStars(imageFileName)</b></code> finds the stars in the image and writes <code>"&lt;image name&gt;.axy"</code> next to it.</p>
+<p class="syntaxdesc" id="desc2"><code><b>results = extractStars(imageFileName, Name=Value)</b></code> also sets any of the optional arguments below.</p>
+<p><code>extractStars</code> is the MATLAB port of the star-extraction stage of astrometry.net: the <code>"simplexy"</code> star finder run by astrometry.net's image2xy tool, followed by the clean-up that astrometry.net's solve-field applies to its result. It:</p>
+<ol>
+<li>Reads the image. A JPEG, PNG, TIFF or camera raw image is converted to grayscale exactly as solve-field converts it; a FITS image is read directly.</li>
+<li>If <code>DownsampleFactor</code> is more than 1, smooths the image and downsamples it by that factor.</li>
+<li>Finds the stars: subtracts the sky background (unless <code>NoBackgroundSubtraction</code> is <code>true</code>), smooths with the point-spread function, estimates the noise, marks the significant pixels, groups them into objects, splits each object into its peaks, and measures each peak's position, flux and background. If no stars are found, the image is downsampled by a further 2 and searched again, up to 3 times.</li>
+<li>Scales the positions back to full-resolution pixels.</li>
+<li>Removes lines of <code>false</code> sources (satellite trails, bad columns), sorts the stars brightest first, spreads them evenly over the field, and keeps the first <code>MaxObjects</code>.</li>
+<li>Writes the star list to <code>"&lt;image name&gt;.axy"</code>, the file <a href="solveField.html"><code>solveField</code></a> reads.</li>
+</ol>
+<p>For a JPEG, PNG, TIFF or raw image it also writes the grayscale <code>"&lt;image name&gt;.pgm"</code> and <code>"&lt;image name&gt;.fits"</code> that solve-field makes; <a href="solveImage.html"><code>solveImage</code></a> deletes them when it has finished.</p>
+</section>
+<section id="examples"><h2>Examples</h2>
+<details class="example" open><summary>Call <code>extractStars</code></summary>
+<pre class="code">r = extractStars(&quot;astroImages/image.jpg&quot;, ...
+    OutputDirectory=tempdir, ConsoleOutput=true);</pre>
+</details>
+</section>
+<section id="inputs"><h2>Input Arguments</h2>
+<p class="expandall"><a href="#" onclick="return toggleAll(this)">expand all</a></p>
+<details class="arg" id="arg_imageFileName">
+<summary><code class="argname">imageFileName</code> &mdash; Image to search<br>
+<span class="argtype">string scalar | character vector</span>
+</summary>
+<div class="argbody">
+<p>Path to a JPEG (<code>.jpg</code>, <code>.jpeg</code>), PNG (<code>.png</code>), TIFF (<code>.tif</code>, <code>.tiff</code>), FITS (<code>.fits</code>, <code>.fit</code>, <code>.fts</code>) or camera raw (<code>.cr2</code>, <code>.cr3</code>, <code>.nef</code>, <code>.nrw</code>, <code>.arw</code>, <code>.raf</code>, <code>.orf</code>, <code>.rw2</code>, <code>.pef</code>, <code>.dng</code>) image. Required.</p>
+<ul>
+<li>JPEG, PNG and TIFF: converted to grayscale as solve-field converts them (<code>imageToPnm</code>, then netpbm's ppmtopgm formula). An 8-bit image stays 8-bit; a 16-bit PNG keeps its 16 bits. A 16-bit TIFF keeps only 8 bits of precision, as in solve-field, whose tifftopnm reads it through libtiff's 8-bit interface. For a TIFF, the first page is used and its Orientation tag applied. Floating-point, signed, 32-bit, gray-with-alpha and CMYK TIFFs are rejected.</li>
+<li>Camera raw: read with rawread and converted as solve-field converts it with <code>"dcraw -4"</code> (<code>readCameraRaw</code>: 16-bit linear <code>sRGB</code> with dcraw's AHD demosaicing), then to grayscale as above. Only Bayer sensors are supported (not Fujifilm X-Trans or Sigma Foveon).</li>
+<li>FITS: the first image plane of the primary HDU is used, with BZERO and BSCALE applied, as astrometry.net's image2xy reads it.</li>
+</ul>
+</div></details>
+</section>
+<section id="namevalue"><h2>Name-Value Arguments</h2>
+<p class="expandall"><a href="#" onclick="return toggleAll(this)">expand all</a></p>
+<p>Specify optional pairs of arguments as <code>Name1=Value1,...,NameN=ValueN</code>, where <code>Name</code> is the argument name and <code>Value</code> is the corresponding value. Name-value arguments must appear after other arguments, but the order of the pairs does not matter.</p>
+<h3>Most often used</h3>
+<details class="arg" id="nv_DownsampleFactor">
+<summary><code class="argname">DownsampleFactor</code> &mdash; Downsample the image before finding stars<br>
+<span class="argtype"><code>0</code> <span class="default">(default, none)</span> | nonnegative integer</span>
+</summary>
+<div class="argbody">
+<p>Downsampling a large image makes extraction much faster. 0 and 1 both use the image at full resolution, but differ for an 8-bit image (a JPEG, an 8-bit PNG or TIFF, or a FITS image with BITPIX = 8): 0, like solve-field with no <code>--downsample</code>, uses astrometry.net's 8-bit method (a sliding-median background, slower on large images, and the 8-bit defaults of <code>PeakSignificance</code> and <code>SaddleSignificance</code>); 1, like <code>--downsample</code> 1, uses the method every other image uses.</p>
+</div></details>
+<details class="arg" id="nv_OutputDirectory">
+<summary><code class="argname">OutputDirectory</code> &mdash; Folder for the output files<br>
+<span class="argtype"><code>&quot;&quot;</code> <span class="default">(default)</span> | string scalar | character vector</span>
+</summary>
+<div class="argbody">
+<p>The <code>.axy</code>, and for a JPEG, PNG, TIFF or raw image the <code>.pgm</code> and <code>.fits</code>, go here. Created if it does not exist. <code>""</code> means the image's own folder. <a href="solveField.html"><code>solveField</code></a> writes its output next to the <code>.axy</code>, so this also decides where those files go.</p>
+</div></details>
+<details class="arg" id="nv_MaxObjects">
+<summary><code class="argname">MaxObjects</code> &mdash; The maximum number of objects to keep<br>
+<span class="argtype"><code>0</code> <span class="default">(default, keep all)</span> | nonnegative integer</span>
+</summary>
+<div class="argbody">
+<p>Keeps the first <code>MaxObjects</code> of the sorted, spread-out star list.</p>
+</div></details>
+<details class="arg" id="nv_Invert">
+<summary><code class="argname">Invert</code> &mdash; Negate the image before finding stars<br>
+<span class="argtype"><code>false</code> <span class="default">(default)</span> | <code>true</code></span>
+</summary>
+<div class="argbody">
+<p>For black-on-white images.</p>
+</div></details>
+<details class="arg" id="nv_ConsoleOutput">
+<summary><code class="argname">ConsoleOutput</code> &mdash; Print what astrometry.net's solve-field prints<br>
+<span class="argtype"><code>false</code> <span class="default">(default, print nothing)</span> | <code>true</code></span>
+</summary>
+<div class="argbody">
+<p><code>true</code> prints the extraction lines astrometry.net's solve-field prints at its default log level: <code>"Extracting sources..."</code>, <code>"Downsampling by N..."</code> and <code>"simplexy: found N sources."</code>.</p>
+</div></details>
+<h3>Star detection</h3>
+<details class="arg" id="nv_HalfBox">
+<summary><code class="argname">HalfBox</code> &mdash; Half-size of the background-estimate box<br>
+<span class="argtype"><code>100</code> <span class="default">(default)</span> | positive integer</span>
+</summary>
+<div class="argbody">
+<p>In pixels of the downsampled image. Written to the <code>.axy</code> header as <code>"HALFBOX"</code>. The 8-bit method (see <code>DownsampleFactor</code>) reduces it to fit an image smaller than 2*<code>HalfBox</code>+1 pixels, as astrometry.net does.</p>
+</div></details>
+<details class="arg" id="nv_PsfSigma">
+<summary><code class="argname">PsfSigma</code> &mdash; Width of the assumed Gaussian point-spread function<br>
+<span class="argtype"><code>1.0</code> <span class="default">(default)</span> | positive scalar</span>
+</summary>
+<div class="argbody">
+<p>A standard deviation (sigma) in pixels of the downsampled image, not a FWHM.</p>
+</div></details>
+<details class="arg" id="nv_NoiseSigma">
+<summary><code class="argname">NoiseSigma</code> &mdash; Fixed image noise level<br>
+<span class="argtype"><code>0</code> <span class="default">(default, estimate it)</span> | nonnegative scalar</span>
+</summary>
+<div class="argbody">
+<p>In image pixel units.</p>
+</div></details>
+<details class="arg" id="nv_PeakSignificance">
+<summary><code class="argname">PeakSignificance</code> &mdash; Minimum significance of a peak<br>
+<span class="argtype"><code>0</code> <span class="default">(default: 8, or 4 for an 8-bit image with DownsampleFactor 0)</span> | nonnegative scalar</span>
+</summary>
+<div class="argbody">
+<p>In units of the noise sigma.</p>
+</div></details>
+<details class="arg" id="nv_SaddleSignificance">
+<summary><code class="argname">SaddleSignificance</code> &mdash; Saddle level that joins two peaks<br>
+<span class="argtype"><code>0</code> <span class="default">(default: 5, or 2 for an 8-bit image with DownsampleFactor 0)</span> | nonnegative scalar</span>
+</summary>
+<div class="argbody">
+<p>Two peaks joined by a saddle more significant than this (in noise sigmas) are one object.</p>
+</div></details>
+<details class="arg" id="nv_MaxObjectSize">
+<summary><code class="argname">MaxObjectSize</code> &mdash; Largest object that is deblended<br>
+<span class="argtype"><code>2000</code> <span class="default">(default)</span> | positive integer</span>
+</summary>
+<div class="argbody">
+<p>In pixels of the downsampled image.</p>
+</div></details>
+<details class="arg" id="nv_GlobalBackground">
+<summary><code class="argname">GlobalBackground</code> &mdash; Fixed global background level<br>
+<span class="argtype"><code>0</code> <span class="default">(default)</span> | scalar</span>
+</summary>
+<div class="argbody">
+<p>In image pixel units. Added to the detection limit and moved from each star's flux to its background. A nonzero value also turns off the median background subtraction, as <code>NoBackgroundSubtraction</code> does.</p>
+</div></details>
+<details class="arg" id="nv_NoBackgroundSubtraction">
+<summary><code class="argname">NoBackgroundSubtraction</code> &mdash; Skip the median background subtraction<br>
+<span class="argtype"><code>false</code> <span class="default">(default)</span> | <code>true</code></span>
+</summary>
+<div class="argbody">
+<p><code>true</code> finds the stars in the image as it is, for an image whose background is already near zero. Each star's flux is then its pixel value, and its background is 0 (or <code>GlobalBackground</code>).</p>
+</div></details>
+<h3>Other</h3>
+<details class="arg" id="nv_MatchAstrometrySort">
+<summary><code class="argname">MatchAstrometrySort</code> &mdash; Reproduce astrometry.net 0.97's sort order<br>
+<span class="argtype"><code>true</code> <span class="default">(default)</span> | <code>false</code></span>
+</summary>
+<div class="argbody">
+<p><code>true</code> sorts with <code>astrometrySortOrder</code>, which puts tied values in the same order as astrometry.net 0.97 does; <code>false</code> uses MATLAB's stable sort (the tie order of glibc and of astrometry.net 0.78). Ties are rare in practice.</p>
+</div></details>
+</section>
+<section id="outputs"><h2>Output Arguments</h2>
+<p class="expandall"><a href="#" onclick="return toggleAll(this)">expand all</a></p>
+<details class="arg" id="out_results">
+<summary><code class="argname">results</code> &mdash; The stars found<br>
+</summary>
+<div class="argbody">
+<p>struct with these fields, one element per star in the <code>.axy</code> order (brightest and most spread out first):</p>
+<table class="fields"><tbody>
+<tr><td><code>xcen</code>, <code>ycen</code></td><td><p>Star positions, column vectors, in full-resolution FITS pixel coordinates: the center of the lower-left pixel is (1, 1).</p></td></tr>
+<tr><td><code>flux</code></td><td><p>Background-subtracted brightness of each star, in image pixel units.</p></td></tr>
+<tr><td><code>background</code></td><td><p>Sky background at each star, in image pixel units.</p></td></tr>
+<tr><td><code>imageWidth</code>, <code>imageHeight</code></td><td><p>Size of the input image, in pixels.</p></td></tr>
+<tr><td><code>sigma</code></td><td><p>Noise level used, in image pixel units: <code>NoiseSigma</code> if given, otherwise the estimate.</p></td></tr>
+<tr><td><code>axyFileName</code></td><td><p>Path of the <code>.axy</code> file written, a string. Its <code>"SOURCES"</code> table holds X, Y, FLUX and BACKGROUND, and its header the image size and the settings used, as astrometry.net's solve-field writes them.</p></td></tr>
+</tbody></table>
+</div></details>
+</section>
+<section id="errors"><h2>Errors</h2>
+<table class="errors"><tbody>
+<tr><td><code>extractStars:fitsConversionOverflow</code></td><td><p>A FITS pixel value is too large for single precision, or, for an 8-bit FITS image with <code>DownsampleFactor</code> 0, is not an integer from 0 to 255. astrometry.net's image2xy cannot read the image either (except a non-integer 8-bit value, which this port does not support).</p></td></tr>
+<tr><td><code>imageToPnm:unsupportedTiff</code></td><td><p>The TIFF is of a kind solve-field cannot read either, or that is not supported: floating-point or signed samples, samples other than 1, 8 or 16 bits, gray with alpha, or CMYK.</p></td></tr>
+<tr><td><code>imageToPnm:unsupportedRaw</code></td><td><p>The raw file is not from a Bayer sensor (Fujifilm X-Trans, Sigma Foveon, monochrome or four-color), or its pixels are not square.</p></td></tr>
+</tbody></table>
+<p>Argument validation errors (the file must exist and be a JPEG, PNG, TIFF, FITS or camera raw image), and errors from reading the image, are passed through unchanged.</p>
+</section>
+<section id="algorithms"><h2>Algorithms</h2>
+<p>All of Part 2 of PlateSolvingAlgorithm.md, Star Extraction:</p>
+<ul>
+<li>2.1 Downsampling: the local function <code>downsampleImage</code></li>
+<li>2.2 Background estimation: <code>estimateSkyBackground</code>, or the local function <code>slidingMedian</code> for an 8-bit image with <code>DownsampleFactor</code> 0</li>
+<li>2.3 Noise estimation: <code>estimateNoiseSigma</code></li>
+<li>2.4 Thresholding: <code>makeDetectionMask</code></li>
+<li>2.5 Connected components: <code>labelObjects</code></li>
+<li>2.6 Deblending: <code>findObjectPeaks</code> and <code>findPeaksInObject</code></li>
+<li>2.7 Centroiding: <code>refinePeak3x3</code></li>
+<li>2.8 Flux measurement and the final list: <code>removeLines</code> and the local functions <code>sortByBrightness</code>, <code>spreadSourcesSpatially</code> and <code>keepFirstSources</code></li>
+<li>2.9 Data produced: the <code>.axy</code> file</li>
+</ul>
+</section>
+<section id="porting"><h2>Porting Notes</h2>
+<p>Ports the following from astrometry.net 0.97:</p>
+<ul>
+<li><code>image2xy_run</code> (<code>util/image2xy.c</code>)</li>
+<li><code>simplexy_run</code> (<code>util/simplexy.c</code>)</li>
+<li><code>image2xy_files</code> (<code>solver/image2xy-files.c</code>)</li>
+<li>the extraction half of <code>augment_xylist</code> (<code>solver/augment-xylist.c</code>)</li>
+<li>removelines (<code>util/removelines.py</code>)</li>
+<li><code>resort_xylist</code> (<code>solver/resort-xylist.c</code>)</li>
+<li>uniformize (<code>util/uniformize.py</code>)</li>
+<li><code>cut_table</code> (<code>solver/cut-table.c</code>)</li>
+</ul>
+<p>The ported code attempts to create <code>.axy</code> files that are bit-identical to those created by astrometry.net's solve-field. To get there, every value the C code holds as a float is rounded to single precision at the same point, and a color JPEG, PNG or TIFF is converted to grayscale with netpbm ppmtopgm's formula, not rgb2gray's. One difference: a TIFF with Orientation 5 to 8 (turned by 90 degrees) is rotated correctly, where solve-field's tifftopnm returns a mirrored, zero-padded square crop of it. A camera raw image is converted by a port of dcraw 9.28 (<code>readCameraRaw</code>); for a camera whose saturation level dcraw does not keep in its table, the level comes from LibRaw and can differ from dcraw's.</p>
+<p>An 8-bit image with <code>DownsampleFactor</code> 0 takes simplexy's 8-bit path, as in solve-field with no <code>--downsample</code>: <code>PeakSignificance</code> and <code>SaddleSignificance</code> default to 4 and 2, <code>Invert</code> takes 255 - x, and the background is an exact sliding median. astrometry.net computes it with ctmf (<code>util/ctmf.c</code>, GPL-licensed), which is not ported: the local function <code>slidingMedian</code> is written from the published algorithms and gives the same result. It is slower than ctmf: about 0.6 s for a 4-megapixel image and 7 s for a 12-megapixel image with a steep background, where ctmf takes 0.3 s. Its integer-typed smoothing, noise and peak functions behave exactly as the float ones on integer pixels, so the same functions are used.</p>
+<p>Fixed, as image2xy fixes them:</p>
+<ul>
+<li>at most 1000 peaks per object</li>
+<li>at most 100000 peaks in all (astrometry.net 0.97's limit; 0.78's was 10000)</li>
+<li>a minimum peak separation of 1 pixel</li>
+<li>3 retries, each at a further downsample of 2</li>
+<li>10 bins for spreading the stars over the field</li>
+</ul>
+<p>Each name-value argument and the option of astrometry.net's solve-field or image2xy that does the same. A dash means there is none; <code>"(false)"</code> marks an option that does what <code>false</code> does.</p>
+<table class="options"><thead><tr><th>MATLAB Name-Value Argument</th><th>astrometry.net solve-field option</th><th>astrometry.net image2xy option</th></tr></thead><tbody>
+<tr><td><a href="#nv_DownsampleFactor"><code>DownsampleFactor</code></a></td><td><code>-z</code>, <code>--downsample</code></td><td><code>-d</code></td></tr>
+<tr><td><a href="#nv_OutputDirectory"><code>OutputDirectory</code></a></td><td><code>-D</code>, <code>--dir</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_MaxObjects"><code>MaxObjects</code></a></td><td><code>--objs</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_Invert"><code>Invert</code></a></td><td><code>--invert</code></td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_ConsoleOutput"><code>ConsoleOutput</code></a></td><td>&mdash;</td><td>&mdash;</td></tr>
+<tr><td><a href="#nv_HalfBox"><code>HalfBox</code></a></td><td>&mdash;</td><td><code>-s</code></td></tr>
+<tr><td><a href="#nv_PsfSigma"><code>PsfSigma</code></a></td><td>&mdash;</td><td><code>-w</code></td></tr>
+<tr><td><a href="#nv_NoiseSigma"><code>NoiseSigma</code></a></td><td><code>--sigma</code></td><td><code>-g</code></td></tr>
+<tr><td><a href="#nv_PeakSignificance"><code>PeakSignificance</code></a></td><td><code>--nsigma</code></td><td><code>-p</code></td></tr>
+<tr><td><a href="#nv_SaddleSignificance"><code>SaddleSignificance</code></a></td><td>&mdash;</td><td><code>-a</code></td></tr>
+<tr><td><a href="#nv_MaxObjectSize"><code>MaxObjectSize</code></a></td><td>&mdash;</td><td><code>-m</code></td></tr>
+<tr><td><a href="#nv_GlobalBackground"><code>GlobalBackground</code></a></td><td>&mdash;</td><td><code>-G</code></td></tr>
+<tr><td><a href="#nv_NoBackgroundSubtraction"><code>NoBackgroundSubtraction</code></a></td><td><code>--no-background-subtraction</code></td><td><code>-b</code></td></tr>
+<tr><td><a href="#nv_MatchAstrometrySort"><code>MatchAstrometrySort</code></a></td><td>&mdash;</td><td>&mdash;</td></tr>
+</tbody></table>
+<p>Extraction options of astrometry.net's solve-field that are not supported:</p>
+<ul>
+<li><code>--use-source-extractor</code>, <code>--source-extractor-config</code> and <code>--source-extractor-path</code></li>
+<li><code>--no-remove-lines</code>, <code>--uniformize</code>, <code>--resort</code> and <code>--xscale</code></li>
+<li><code>--fits-image</code> (the file extension decides) and <code>--extension</code> (the primary HDU is always read)</li>
+<li><code>--pnm</code>, <code>--force-ppm</code>, <code>--keep-xylist</code> and <code>--dont-augment</code></li>
+</ul>
+<p>Options of astrometry.net's image2xy that are not supported:</p>
+<ul>
+<li><code>-e</code> (FITS extension) and <code>-P</code> (image plane): the first plane of the primary HDU is always read</li>
+<li><code>-o</code> (output file name) and <code>-O</code> (overwrite): the <code>.axy</code> is always named after the image, and overwritten</li>
+<li><code>-D</code> (retries at further downsamples of 2): fixed at 3, as solve-field sets it. (<code>-H</code>, downsample by 2, is <code>DownsampleFactor=2</code>.)</li>
+<li><code>-L</code> (Lanczos order) and <code>-8</code> (no special case for 8-bit images)</li>
+<li><code>-S</code>, <code>-B</code>, <code>-U</code>, <code>-M</code> and <code>-C</code> (save the intermediate images)</li>
+<li><code>-v</code> (verbose)</li>
+</ul>
+</section>
+<section id="seealso"><h2>See Also</h2>
+<p class="seealso"><a href="solveImage.html"><code>solveImage</code></a> | <a href="solveField.html"><code>solveField</code></a></p>
+</section>
+</main>
+</div>
+<footer>Generated from the help text of <code>extractStars.m</code>.
+Type <code>help extractStars</code> in MATLAB for the same information.</footer>
+</body>
+</html>

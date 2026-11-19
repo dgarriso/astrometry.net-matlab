@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>createPlots - Plot a solved field as astrometry.net's solve-field does.</title>
+<link rel="stylesheet" href="doc.css">
+<script src="doc.js"></script>
+</head>
+<body>
+<header class="topbar"><a href="index.html">astrometry.net MATLAB Port</a></header>
+<div class="layout">
+<nav class="toc">
+<p class="breadcrumb"><a href="index.html">Functions</a></p>
+<p class="tochead">On this page</p>
+<ul>
+<li><a href="#syntax">Syntax</a></li>
+<li><a href="#description">Description</a></li>
+<li><a href="#examples">Examples</a></li>
+<li><a href="#inputs">Input Arguments</a></li>
+<li><a href="#namevalue">Name-Value Arguments</a></li>
+<li><a href="#outputs">Output Arguments</a></li>
+<li><a href="#errors">Errors</a></li>
+<li><a href="#porting">Porting Notes</a></li>
+<li><a href="#seealso">See Also</a></li>
+</ul>
+</nav>
+<main>
+<div class="refhead">
+<h1>createPlots</h1>
+<p class="purpose">Plot a solved field as astrometry.net's solve-field does.</p>
+</div>
+<section id="syntax"><h2>Syntax</h2>
+<div class="syntax"><a href="#desc1"><code>[pngFileNames, objects] = createPlots(imageFileName, axyFileName)</code></a></div>
+<div class="syntax"><a href="#desc2"><code>[pngFileNames, objects] = createPlots(imageFileName, axyFileName, Name=Value)</code></a></div>
+</section>
+<section id="description"><h2>Description</h2>
+<p class="syntaxdesc" id="desc1"><code><b>[pngFileNames, objects] = createPlots(imageFileName, axyFileName)</b></code> draws the three plots next to the <code>.axy</code> and returns their names and the list of objects in the field.</p>
+<p class="syntaxdesc" id="desc2"><code><b>[pngFileNames, objects] = createPlots(imageFileName, axyFileName, Name=Value)</b></code> also sets any of the optional arguments below.</p>
+<p><code>createPlots</code> draws the three plots astrometry.net's solve-field makes after a field solves, each over a copy of the image:</p>
+<ul>
+<li><code>"&lt;axy name&gt;-objs.png"</code> (<code>plotObjs</code>): the extracted stars, the 50 brightest as larger red circles and the next 150 as smaller ones.</li>
+<li><code>"&lt;axy name&gt;-indx.png"</code> (<code>plotIndx</code>): the 200 brightest extracted stars in red, the catalog stars of the solution in green, and the quad that produced the match as a green polygon.</li>
+<li><code>"&lt;axy name&gt;-ngc.png"</code> (<code>plotNgc</code>): the constellations, named bright stars and NGC/IC objects in the field, labeled.</li>
+</ul>
+<p>The solution files are found next to the <code>.axy</code> under solve-field's names (<code>"&lt;axy name&gt;.wcs"</code>, <code>"&lt;axy name&gt;.rdls"</code> and <code>"&lt;axy name&gt;.match"</code>), unless they are given explicitly.</p>
+</section>
+<section id="examples"><h2>Examples</h2>
+<details class="example" open><summary>Call <code>createPlots</code></summary>
+<pre class="code">[pngs, objects] = createPlots(&quot;astroImages/image.jpg&quot;, ...
+    &quot;astroImages/image.axy&quot;, OutputDirectory=tempdir);</pre>
+</details>
+</section>
+<section id="inputs"><h2>Input Arguments</h2>
+<p class="expandall"><a href="#" onclick="return toggleAll(this)">expand all</a></p>
+<details class="arg" id="arg_imageFileName">
+<summary><code class="argname">imageFileName</code> &mdash; The solved image<br>
+<span class="argtype">string scalar | character vector</span>
+</summary>
+<div class="argbody">
+<p>Path to the JPEG, PNG, TIFF, raw or FITS image the stars were extracted from. Any but a FITS image is shown 8 bits deep, as astrometry.net's solve-field shows it; a FITS image by its first plane, scaled so the 25th percentile is black and the 95th white. Required.</p>
+</div></details>
+<details class="arg" id="arg_axyFileName">
+<summary><code class="argname">axyFileName</code> &mdash; The star list<br>
+<span class="argtype">string scalar | character vector</span>
+</summary>
+<div class="argbody">
+<p>Path to the <code>.axy</code> file the field was solved from, as written by <a href="extractStars.html"><code>extractStars</code></a> (or by astrometry.net's solve-field). Required.</p>
+</div></details>
+</section>
+<section id="namevalue"><h2>Name-Value Arguments</h2>
+<p class="expandall"><a href="#" onclick="return toggleAll(this)">expand all</a></p>
+<p>Specify optional pairs of arguments as <code>Name1=Value1,...,NameN=ValueN</code>, where <code>Name</code> is the argument name and <code>Value</code> is the corresponding value. Name-value arguments must appear after other arguments, but the order of the pairs does not matter.</p>
+<details class="arg" id="nv_OutputDirectory">
+<summary><code class="argname">OutputDirectory</code> &mdash; Folder for the PNG files<br>
+<span class="argtype"><code>&quot;&quot;</code> <span class="default">(default)</span> | string scalar | character vector</span>
+</summary>
+<div class="argbody">
+<p><code>""</code> means the <code>.axy</code> file's folder.</p>
+</div></details>
+<details class="arg" id="nv_ConsoleOutput">
+<summary><code class="argname">ConsoleOutput</code> &mdash; Print what astrometry.net's solve-field prints<br>
+<span class="argtype"><code>false</code> <span class="default">(default, print nothing)</span> | <code>true</code></span>
+</summary>
+<div class="argbody">
+<p><code>true</code> prints the lines astrometry.net's solve-field prints while plotting (<code>"Creating index object overlay plot..."</code>, <code>"Creating annotation plot..."</code>) and its <code>"Your field contains:"</code> list.</p>
+</div></details>
+<details class="arg" id="nv_WcsFile">
+<summary><code class="argname">WcsFile</code> &mdash; The <code>.wcs</code> solution file<br>
+<span class="argtype"><code>&quot;&quot;</code> <span class="default">(default)</span> | string scalar | character vector</span>
+</summary>
+<div class="argbody">
+<p><code>""</code> means <code>"&lt;axy name&gt;.wcs"</code> next to the <code>.axy</code>.</p>
+</div></details>
+<details class="arg" id="nv_RdlsFile">
+<summary><code class="argname">RdlsFile</code> &mdash; The <code>.rdls</code> file of catalog stars<br>
+<span class="argtype"><code>&quot;&quot;</code> <span class="default">(default)</span> | string scalar | character vector</span>
+</summary>
+<div class="argbody">
+<p><code>""</code> means <code>"&lt;axy name&gt;.rdls"</code> next to the <code>.axy</code>.</p>
+</div></details>
+<details class="arg" id="nv_MatchFile">
+<summary><code class="argname">MatchFile</code> &mdash; The <code>.match</code> file<br>
+<span class="argtype"><code>&quot;&quot;</code> <span class="default">(default)</span> | string scalar | character vector</span>
+</summary>
+<div class="argbody">
+<p><code>""</code> means <code>"&lt;axy name&gt;.match"</code> next to the <code>.axy</code>. The quad of its first match is drawn.</p>
+</div></details>
+</section>
+<section id="outputs"><h2>Output Arguments</h2>
+<p class="expandall"><a href="#" onclick="return toggleAll(this)">expand all</a></p>
+<details class="arg" id="out_pngFileNames">
+<summary><code class="argname">pngFileNames</code> &mdash; The PNG files written<br>
+</summary>
+<div class="argbody">
+<p>struct with fields <code>objsPlot</code>, <code>indxPlot</code> and <code>ngcPlot</code>, each the path of that plot as a string.</p>
+</div></details>
+<details class="arg" id="out_objects">
+<summary><code class="argname">objects</code> &mdash; The objects in the field<br>
+<span class="argtype">string array</span>
+</summary>
+<div class="argbody">
+<p>The constellations, named stars and NGC/IC objects in the field, one per element: the lines astrometry.net's solve-field prints under <code>"Your field contains:"</code>.</p>
+</div></details>
+</section>
+<section id="errors"><h2>Errors</h2>
+<table class="errors"><tbody>
+<tr><td><code>imageToPnm:unsupportedTiff</code></td><td><p>The TIFF is of a kind not supported (see <a href="extractStars.html"><code>extractStars</code></a>).</p></td></tr>
+</tbody></table>
+<p>Argument validation errors (both files must exist), and errors from reading the image or the solution files, are passed through unchanged.</p>
+</section>
+<section id="porting"><h2>Porting Notes</h2>
+<p>Ports the following from astrometry.net 0.97:</p>
+<ul>
+<li><code>plot_source_overlay</code>, <code>plot_index_overlay</code> and <code>plot_annotations</code> (<code>solver/solve-field.c</code>), which run the programs below</li>
+<li>plotxy (<code>plot/plotxy.c</code>) and plotquad (<code>plot/plotquad.c</code>)</li>
+<li>plot-constellations (<code>plot/plot-constellations.c</code>), with its catalogs stored in plots/catalogs</li>
+<li>the conversion of the image to a background (image2pnm and an-fitstopnm)</li>
+</ul>
+<p>The ported code attempts to produce plots that look the same as those of astrometry.net's solve-field. They are drawn with MATLAB graphics, not cairo, so they are not pixel-identical.</p>
+<p>Plot options of astrometry.net's solve-field that are not supported:</p>
+<ul>
+<li><code>--plot-scale</code>: the plots are always full size</li>
+<li><code>--plot-bg</code>: the image itself is always the background</li>
+</ul>
+<p>The labels of the -ngc plot use Noto Sans Bold, the font plot-constellations ends up with on a typical Linux system. If it is not installed, MATLAB substitutes another font.</p>
+<p>solve-field projects the <code>.rdls</code> through the <code>.wcs</code> into an <code>"&lt;axy name&gt;-indx.xyls"</code> file for plotxy; <code>plotIndx</code> does that projection in memory and writes no <code>.xyls</code> file.</p>
+</section>
+<section id="seealso"><h2>See Also</h2>
+<p class="seealso"><a href="solveImage.html"><code>solveImage</code></a></p>
+</section>
+</main>
+</div>
+<footer>Generated from the help text of <code>createPlots.m</code>.
+Type <code>help createPlots</code> in MATLAB for the same information.</footer>
+</body>
+</html>
