@@ -28,43 +28,56 @@ function rgb = readCameraRaw(fileName)
 %     all uses" except the Foveon functions, which are not ported) that
 %     "dcraw -4" runs on a Bayer image, with LibRaw (rawread, rawinfo)
 %     reading the file:
-%       - the raw pixels: rawread's visible area, which is the image
-%         dcraw crops (identical to "dcraw -D" on the test files)
+%       - the raw pixels: rawread's visible area, except for Canon, where
+%         dcraw crops the full sensor with its own table of margins
+%         (dcrawCanonCrop; LibRaw's crop can differ, e.g. by one row on
+%         the EOS 5D Mark II). Sony's ARW2 format is 12-bit in dcraw
+%         (sony_arw2_load_raw) and 14-bit in LibRaw, the same values
+%         shifted left by 2, so they are shifted back.
 %       - the black levels: rawinfo's BlackLevel, one per position in
 %         the 2x2 CFA cell, which LibRaw takes from the masked pixels as
 %         dcraw's crop_masked_pixels takes its per-color cblack[] (checked
-%         on a frame whose four levels differ)
-%       - the saturation level: dcraw's adobe_coeff table where it has
-%         one (dcrawSaturation), else rawinfo's WhiteLevel. dcraw finds
-%         the level for the other cameras in its decoders, which are not
-%         ported, so for those cameras the result can differ from dcraw's
-%         by a constant factor.
-%       - cam_xyz_coeff: pre_mul (the daylight white balance dcraw uses
+%         on a frame whose four levels differ); adobe_coeff's black level
+%         where it has one
+%       - the saturation level, as dcraw sets "maximum": adobe_coeff's
+%         where it has one (dcrawAdobeCoeff), else the decoder's (4095 for
+%         ARW2), else (1 << tiff_bps) - 1, with the bits per sample of the
+%         TIFF directory dcraw takes as the raw image. For files that are
+%         not TIFF-based (CR3, RAF, ...) rawinfo's WhiteLevel, which can
+%         differ from dcraw's.
+%       - cam_xyz_coeff, for a camera that has a color matrix in
+%         adobe_coeff: pre_mul (the daylight white balance dcraw uses
 %         by default) and rgb_cam from the camera matrix, which is
 %         inv(rawinfo's CameraToXYZ) rounded to the table's 1/10000
 %         steps (LibRaw and dcraw share adobe_coeff), including dcraw's
-%         Gauss-Jordan pseudoinverse
+%         Gauss-Jordan pseudoinverse. A camera without one keeps its raw
+%         colors, as dcraw does (raw_color): pre_mul all 1, rgb_cam the
+%         identity, and no conversion to sRGB.
+%     dcraw's other per-camera code (thousands of lines in identify() and
+%     its decoders) is not ported: these rules reproduce it for the
+%     cameras checked (Canon EOS 70D and 5D Mark II, Nikon D800, Pentax
+%     645Z, Sony ILCE-7R); for other cameras the image can differ.
 %       - scale_colors (highlight mode 0): subtract the black level,
 %         multiply by pre_mul/min(pre_mul)*65535/(saturation - black)
 %         in single precision, truncate and clip; zero pixels stay zero
 %       - border_interpolate(5) and ahd_interpolate (adaptive
 %         homogeneity-directed demosaicing, Hirakawa and Parks), with
 %         cielab's cube-root table
-%       - convert_to_rgb for sRGB output, then the 16-bit linear output
-%         curve, which leaves the values unchanged
+%       - convert_to_rgb for sRGB output (none for raw colors), then the
+%         16-bit linear output curve, which leaves the values unchanged
 %       - the output flip: ImageRotation (counter-clockwise) 90, 180 and
 %         270 are dcraw's flip 5, 3 and 6
 %     Every float that dcraw holds in single precision is rounded to
 %     single at the same point, and the sums are taken in its order, so
 %     the image is identical to dcraw's (checked on the EOS 70D test
-%     frames, including a rotated one).
+%     frames, including a rotated one, and on the WHWangImages cameras).
 %
 %     dcraw's ahd_interpolate works on overlapping 512 x 512 tiles. Each
 %     output pixel depends only on raw pixels within 5 rows and columns,
 %     so the tiles give the same result as one pass over the image; the
 %     port works on strips of rows to limit memory.
 %
-%   See also imageToPnm, rawread, rawinfo, dcrawSaturation.
+%   See also imageToPnm, rawread, rawinfo, dcrawAdobeCoeff, dcrawCanonCrop.
 
 info = rawinfo(fileName);
 layout = char(info.CFALayout);
@@ -81,12 +94,54 @@ if info.ImageSizeInfo.PixelAspectRatio ~= 1
         "pixels are supported.", fileName, info.ImageSizeInfo.PixelAspectRatio);
 end
 
-raw = rawread(fileName);
+make = info.MiscInfo.CameraMake;
+% BlackLevel is 1 x 4 (top left, top right, bottom left, bottom right) or,
+% for some cameras (Fujifilm GFX100S), the 2 x 2 cell itself.
+black = reshape(double(info.ColorInfo.BlackLevel).', 1, []);
+tiff = rawTiffInfo(fileName);
+decoderMaximum = 0;
+
+% The image dcraw keeps: for Canon, its own table of margins; otherwise
+% LibRaw's visible area. LibRaw's CFALayout and BlackLevel are for the
+% 2x2 cell at its visible area's corner, so a crop that starts an odd
+% number of rows or columns away moves them to other cell positions.
+canonCrop = [];
+if make == "Canon"
+    sensor = info.ImageSizeInfo.CFAImageSize;
+    canonCrop = dcrawCanonCrop(sensor(2), sensor(1));
+end
+if isempty(canonCrop)
+    raw = rawread(fileName);
+else
+    raw = rawread(fileName, VisibleImageOnly=false);
+    raw = raw(canonCrop.top + (1:canonCrop.height), canonCrop.left + (1:canonCrop.width));
+    start = info.ImageSizeInfo.VisibleImageStartLocation;
+    shift = mod([canonCrop.top canonCrop.left] + 1 - start, 2);
+    moved = zeros(1, 4);
+    for k = 1:4
+        moved(k) = 1 + 2*mod(floor((k - 1)/2) + shift(1), 2) + mod(mod(k - 1, 2) + shift(2), 2);
+    end
+    layout = layout(moved);
+    black = black(moved);
+    if canonCrop.filters ~= 0
+        layout = filtersLayout(canonCrop.filters);
+    end
+end
+
+% Sony's ARW2 format: dcraw decodes it to 12 bits (sony_arw2_load_raw,
+% maximum 4095), LibRaw to 14 bits, the same values shifted left by 2.
+if make == "Sony" && ~isempty(tiff) && tiff.compression == 32767 && ...
+        tiff.bytes == tiff.width*tiff.height
+    raw = bitshift(raw, -2);
+    black = black/4;
+    tiff.bps = 12;
+    decoderMaximum = 4095;
+end
 [H, W] = size(raw);
 
 % Each pixel's color (1 red, 2 green, 3 blue) and its position in the
 % 2x2 CFA cell (1 top left, 2 top right, 3 bottom left, 4 bottom
-% right), the order of CFALayout and of rawinfo's BlackLevel.
+% right), the order of layout and black.
 color = zeros(H, W);
 cellPosition = zeros(H, W);
 for k = 1:4
@@ -96,21 +151,144 @@ for k = 1:4
     cellPosition(rows, cols) = k;
 end
 
-camXyz = round(inv(info.ColorInfo.CameraToXYZ)*10000)/10000; %#ok<MINV> the matrix itself is needed
-[preMul, rgbCam] = camXyzCoeff(camXyz);
-saturation = dcrawSaturation(info.MiscInfo.CameraMake, info.MiscInfo.CameraModel);
-if saturation == 0
+% adobe_coeff: a camera with a color matrix gets dcraw's white balance and
+% sRGB conversion; without one dcraw leaves the colors raw (raw_color):
+% pre_mul all 1, rgb_cam the identity, and no conversion.
+entry = dcrawAdobeCoeff(make, info.MiscInfo.CameraModel);
+rawColor = ~entry.hasMatrix;
+if rawColor
+    preMul = single([1 1 1]);
+    rgbCam = eye(3, "single");
+else
+    camXyz = round(inv(info.ColorInfo.CameraToXYZ)*10000)/10000; %#ok<MINV> the matrix itself is needed
+    [preMul, rgbCam] = camXyzCoeff(camXyz);
+end
+if entry.black ~= 0
+    black(:) = entry.black;
+end
+
+% dcraw's saturation: the table's, else the decoder's, else
+% (1 << tiff_bps) - 1. Files that are not TIFF-based keep LibRaw's.
+if entry.maximum ~= 0
+    saturation = entry.maximum;
+elseif decoderMaximum ~= 0
+    saturation = decoderMaximum;
+elseif ~isempty(tiff) && tiff.bps > 0
+    saturation = 2^tiff.bps - 1;
+else
     saturation = double(info.ColorInfo.WhiteLevel(1));
 end
-black = double(info.ColorInfo.BlackLevel);
 
 native = scaleColors(raw, color, cellPosition, black, saturation, preMul);
 clear raw cellPosition
 image = borderInterpolate(native, color, 5);
 image = ahdInterpolate(image, native, color, rgbCam);
 clear native
-rgb = convertToRgb(image, rgbCam);
+if rawColor
+    rgb = uint16(image);
+else
+    rgb = convertToRgb(image, rgbCam);
+end
 rgb = rot90(rgb, info.ImageSizeInfo.ImageRotation/90);
+end
+
+function layout = filtersLayout(filters)
+% filtersLayout  The 2x2 CFA cell of dcraw's filters byte (FC(row, col) =
+%   filters >> (((row << 1 & 14) | (col & 1)) << 1) & 3, with 0 red, 1
+%   and 3 green, 2 blue), in the order top left, top right, bottom left,
+%   bottom right.
+names = 'RGBG';
+layout = blanks(4);
+for k = 1:4
+    row = floor((k - 1)/2);
+    col = mod(k - 1, 2);
+    layout(k) = names(1 + bitand(bitshift(filters, -2*(2*row + col)), 3));
+end
+end
+
+function tiff = rawTiffInfo(fileName)
+% rawTiffInfo  The raw image's TIFF directory as dcraw's apply_tiff picks
+%   it: of all directories (the IFD chain and their SubIFDs) that are not
+%   JPEG-compressed RGB, the one with the most width*height*bits. Returns
+%   a struct with fields width, height, bps (BitsPerSample, 0 if absent),
+%   compression and bytes (the sum of StripByteCounts), or [] if the file
+%   is not TIFF-based (CR3, RAF, ...).
+tiff = [];
+fid = fopen(fileName, "r");
+if fid < 0
+    return
+end
+closeFile = onCleanup(@() fclose(fid));
+order = string(fread(fid, [1 2], "*char"));
+if order == "II"
+    endian = "ieee-le";
+elseif order == "MM"
+    endian = "ieee-be";
+else
+    return
+end
+if fread(fid, 1, "uint16", 0, endian) ~= 42
+    return
+end
+best = 0;
+queue = fread(fid, 1, "uint32", 0, endian);
+seen = [];
+while ~isempty(queue)
+    offset = queue(1);
+    queue(1) = [];
+    if offset == 0 || any(seen == offset) || numel(seen) > 64
+        continue
+    end
+    seen(end + 1) = offset; %#ok<AGROW> a handful of directories
+    d = readIfd(fid, offset, endian);
+    queue = [queue; d.subIfds(:); d.next]; %#ok<AGROW>
+    size1 = d.width*d.height*max(d.bps, 1);
+    if ~(d.compression == 6 && d.samples == 3) && size1 > best
+        best = size1;
+        tiff = rmfield(d, ["subIfds" "next" "samples"]);
+    end
+end
+end
+
+function d = readIfd(fid, offset, endian)
+% readIfd  The tags of one TIFF directory that rawTiffInfo needs.
+d = struct("width", 0, "height", 0, "bps", 0, "compression", 0, "bytes", 0, ...
+    "samples", 1, "subIfds", [], "next", 0);
+fseek(fid, offset, "bof");
+count = fread(fid, 1, "uint16", 0, endian);
+typeBytes = [1 1 2 4 8 1 1 2 4 8 4 8 4];
+for k = 1:count
+    entryStart = offset + 2 + 12*(k - 1);
+    fseek(fid, entryStart, "bof");
+    tag = fread(fid, 1, "uint16", 0, endian);
+    type = fread(fid, 1, "uint16", 0, endian);
+    n = fread(fid, 1, "uint32", 0, endian);
+    if ~ismember(tag, [256 257 258 259 277 279 330]) || type < 1 || type > 13
+        continue
+    end
+    if n*typeBytes(type) > 4
+        fseek(fid, fread(fid, 1, "uint32", 0, endian), "bof");
+    end
+    if type == 3
+        values = fread(fid, n, "uint16", 0, endian);
+    else
+        values = fread(fid, n, "uint32", 0, endian);
+    end
+    switch tag
+        case 256, d.width = values(1);
+        case 257, d.height = values(1);
+        case 258, d.bps = values(1);
+        case 259, d.compression = values(1);
+        case 277, d.samples = values(1);
+        case 279, d.bytes = sum(values);
+        case 330, d.subIfds = values;
+    end
+end
+fseek(fid, offset + 2 + 12*count, "bof");
+d.next = fread(fid, 1, "uint32", 0, endian);
+if isempty(d.next)
+    d.next = 0;
+end
 end
 
 function [preMul, rgbCam] = camXyzCoeff(camXyz)
@@ -231,9 +409,11 @@ function image = ahdInterpolate(image, native, color, rgbCam)
 % ahdInterpolate  dcraw's ahd_interpolate, on strips of output rows with
 %   a 5-row halo. Output rows and columns 5 to H-6 and W-6 (0-based) are
 %   written; the border keeps border_interpolate's values.
-stripRows = 256;
-halo = 5;
 [H, W] = size(native);
+% Strips of about 1.5 Mpx were fastest on 21-102 Mpx images (fixed row
+% counts favored either the narrow or the wide images).
+stripRows = max(64, 2*round(0.75e6/W));
+halo = 5;
 [xyzCam, cbrtTable] = cielabInit(rgbCam);
 columns = 0:W - 1;
 for first = 1 + halo:stripRows:H - halo
@@ -252,77 +432,130 @@ function out = ahdStrip(N, C, row0, col0, H, W, xyzCam, cbrtTable)
 %   exact; >> on a negative int is floor. Neighbors are slices of
 %   zero-padded copies; outside the C loop bounds no value is read for
 %   an output pixel.
-isG = C == 2;
+[Hs, Ws] = size(N);
 region = @(lo, hiExcl, loC, hiExclC) (row0 >= lo & row0 < hiExcl) & (col0 >= loC & col0 < hiExclC);
 Np = pad(N);
-at = @(A, dr, dc) A(3 + dr:end - 2 + dr, 3 + dc:end - 2 + dc);
+
+% The four positions of the 2x2 CFA cell (phases) are handled apart, so
+% each pixel computes only the formula dcraw applies to its color. A
+% phase is the strip's rows pr:2:Hs and columns pc:2:Ws; atP is the
+% neighbor at offset (dr, dc) of each of its pixels, read from a
+% zero-padded copy.
+atP = @(A, dr, dc, pr, pc) A(2 + pr + dr:2:Hs + 2 + dr, 2 + pc + dc:2:Ws + 2 + dc);
+phaseRows = {1:2:Hs, 2:2:Hs};
+phaseCols = {1:2:Ws, 2:2:Ws};
+phaseColor = C(1:2, 1:2);
 
 % Green at the red and blue pixels with 2 <= row < H-2, 2 <= col < W-2,
 % interpolated along the row (d = 1) and along the column (d = 2) and
-% limited to the range of its two neighbors (ULIM).
-okGreen = ~isG & region(2, H - 2, 2, W - 2);
-left = at(Np, 0, -1);
-right = at(Np, 0, 1);
-alongRow = ulim(floor(((left + N + right)*2 - at(Np, 0, -2) - at(Np, 0, 2))/4), left, right);
-up = at(Np, -1, 0);
-down = at(Np, 1, 0);
-alongCol = ulim(floor(((up + N + down)*2 - at(Np, -2, 0) - at(Np, 2, 0))/4), up, down);
-green = {isG.*N + okGreen.*alongRow, isG.*N + okGreen.*alongCol};
-clear left right up down alongRow alongCol
+% limited to the range of its two neighbors (ULIM); elsewhere 0. A green
+% pixel keeps its own value.
+okGreenRows = row0 >= 2 & row0 < H - 2;
+okGreenCols = col0 >= 2 & col0 < W - 2;
+green = {zeros(Hs, Ws, "like", N), zeros(Hs, Ws, "like", N)};
+for pr = 1:2
+    for pc = 1:2
+        rows = phaseRows{pr};
+        cols = phaseCols{pc};
+        if phaseColor(pr, pc) == 2
+            green{1}(rows, cols) = N(rows, cols);
+            green{2}(rows, cols) = N(rows, cols);
+            continue
+        end
+        ok = okGreenRows(rows) & okGreenCols(cols);
+        center = N(rows, cols);
+        left = atP(Np, 0, -1, pr, pc);
+        right = atP(Np, 0, 1, pr, pc);
+        alongRow = ulim(floor(((left + center + right)*2 - atP(Np, 0, -2, pr, pc) ...
+            - atP(Np, 0, 2, pr, pc))/4), left, right);
+        green{1}(rows, cols) = ok.*alongRow;
+        up = atP(Np, -1, 0, pr, pc);
+        down = atP(Np, 1, 0, pr, pc);
+        alongCol = ulim(floor(((up + center + down)*2 - atP(Np, -2, 0, pr, pc) ...
+            - atP(Np, 2, 0, pr, pc))/4), up, down);
+        green{2}(rows, cols) = ok.*alongCol;
+    end
+end
+clear left right up down alongRow alongCol center
 
 % Red and blue for 3 <= row < H-3, 3 <= col < W-3: a green pixel takes
 % its row neighbors' color from them and its column neighbors' color
 % from those; a red or blue pixel takes the other of the two from its
 % diagonals. Each is the neighbors' mean color difference from green,
-% added to this pixel's green.
-okRedBlue = region(3, H - 3, 3, W - 3);
-colorBelow = [C(2:end, :); zeros(1, size(C, 2))];
-greenSel = isG & okRedBlue;
-redBlueSel = ~isG & okRedBlue;
-fromRow = {greenSel & colorBelow == 3, [], greenSel & colorBelow == 1};
-fromCol = {greenSel & colorBelow == 1, [], greenSel & colorBelow == 3};
-fromDiag = {redBlueSel & C == 3, [], redBlueSel & C == 1};
-isColor = {C == 1, [], C == 3};
-rowSum = at(Np, 0, -1) + at(Np, 0, 1);
-colSum = at(Np, -1, 0) + at(Np, 1, 0);
-diagSum = at(Np, -1, -1) + at(Np, -1, 1) + at(Np, 1, -1) + at(Np, 1, 1);
+% added to this pixel's green. Elsewhere a pixel has only its own color.
+% (A green pixel on the strip's last row has no color below it and gets
+% neither: dcraw's tables do not apply there, and the halo is not
+% output.)
+okRedBlueRows = row0 >= 3 & row0 < H - 3;
+okRedBlueCols = col0 >= 3 & col0 < W - 3;
+hasBelow = (1:Hs)' < Hs;
 rgb = cell(1, 2);
 lab = cell(1, 2);
 for d = 1:2
     g = green{d};
     Gp = pad(g);
-    rowValue = clip16(N + floor((rowSum - at(Gp, 0, -1) - at(Gp, 0, 1))/2));
-    colValue = clip16(N + floor((colSum - at(Gp, -1, 0) - at(Gp, 1, 0))/2));
-    diagValue = clip16(g + floor((diagSum - at(Gp, -1, -1) - at(Gp, -1, 1) ...
-        - at(Gp, 1, -1) - at(Gp, 1, 1) + 1)/4));
-    planes = {[], g, []};
-    for c = [1 3]
-        planes{c} = isColor{c}.*N + fromRow{c}.*rowValue + fromCol{c}.*colValue ...
-            + fromDiag{c}.*diagValue;
+    planes = {zeros(Hs, Ws, "like", N), g, zeros(Hs, Ws, "like", N)};
+    for pr = 1:2
+        for pc = 1:2
+            rows = phaseRows{pr};
+            cols = phaseCols{pc};
+            ok = okRedBlueRows(rows) & okRedBlueCols(cols);
+            own = phaseColor(pr, pc);
+            if own == 2
+                below = phaseColor(3 - pr, pc);
+                ok = ok & hasBelow(rows);
+                center = N(rows, cols);
+                rowSum = atP(Np, 0, -1, pr, pc) + atP(Np, 0, 1, pr, pc);
+                rowValue = clip16(center + floor((rowSum - atP(Gp, 0, -1, pr, pc) ...
+                    - atP(Gp, 0, 1, pr, pc))/2));
+                planes{4 - below}(rows, cols) = ok.*rowValue;
+                colSum = atP(Np, -1, 0, pr, pc) + atP(Np, 1, 0, pr, pc);
+                colValue = clip16(center + floor((colSum - atP(Gp, -1, 0, pr, pc) ...
+                    - atP(Gp, 1, 0, pr, pc))/2));
+                planes{below}(rows, cols) = ok.*colValue;
+            else
+                planes{own}(rows, cols) = N(rows, cols);
+                diagSum = atP(Np, -1, -1, pr, pc) + atP(Np, -1, 1, pr, pc) ...
+                    + atP(Np, 1, -1, pr, pc) + atP(Np, 1, 1, pr, pc);
+                diagValue = clip16(g(rows, cols) + floor((diagSum - atP(Gp, -1, -1, pr, pc) ...
+                    - atP(Gp, -1, 1, pr, pc) - atP(Gp, 1, -1, pr, pc) - atP(Gp, 1, 1, pr, pc) + 1)/4));
+                planes{4 - own}(rows, cols) = ok.*diagValue;
+            end
+        end
     end
     rgb{d} = cat(3, planes{:});
     lab{d} = cielab(rgb{d}, xyzCam, cbrtTable);
 end
-clear green rowValue colValue diagValue planes Gp rowSum colSum diagSum
+clear green rowValue colValue diagValue planes Gp rowSum colSum diagSum center
 
 % Homogeneity maps for 4 <= row < H-4, 4 <= col < W-4: the number of
 % the 4 neighbors (dir[] = left, right, up, down) whose lightness and
 % chroma differences are within the thresholds leps and abeps. The a/b
-% squared differences exceed 2^24, so they are summed in double.
+% squared differences exceed 2^24, so they are summed in double. A
+% pixel's difference to its right (lower) neighbor is that neighbor's
+% difference to its left (upper) one, so each pair is computed once; the
+% strip's outermost pixels compare with 0, as with zero padding.
 okHomo = region(4, H - 4, 4, W - 4);
-shifts = [0 -1; 0 1; -1 0; 1 0];
 lightDiff = cell(2, 4);
 chromaDiff = cell(2, 4);
 for d = 1:2
-    Lp = pad(lab{d}(:, :, 1));
-    Ap = pad(lab{d}(:, :, 2));
-    Bp = pad(lab{d}(:, :, 3));
-    for i = 1:4
-        lightDiff{d, i} = abs(lab{d}(:, :, 1) - at(Lp, shifts(i, 1), shifts(i, 2)));
-        chromaDiff{d, i} = double(lab{d}(:, :, 2) - at(Ap, shifts(i, 1), shifts(i, 2))).^2 ...
-            + double(lab{d}(:, :, 3) - at(Bp, shifts(i, 1), shifts(i, 2))).^2;
-    end
+    L = lab{d}(:, :, 1);
+    A = lab{d}(:, :, 2);
+    B = lab{d}(:, :, 3);
+    pairs = abs(L(:, 2:end) - L(:, 1:end - 1));
+    lightDiff{d, 1} = [abs(L(:, 1)) pairs];
+    lightDiff{d, 2} = [pairs abs(L(:, end))];
+    pairs = abs(L(2:end, :) - L(1:end - 1, :));
+    lightDiff{d, 3} = [abs(L(1, :)); pairs];
+    lightDiff{d, 4} = [pairs; abs(L(end, :))];
+    pairs = double(A(:, 2:end) - A(:, 1:end - 1)).^2 + double(B(:, 2:end) - B(:, 1:end - 1)).^2;
+    chromaDiff{d, 1} = [double(A(:, 1)).^2 + double(B(:, 1)).^2 pairs];
+    chromaDiff{d, 2} = [pairs double(A(:, end)).^2 + double(B(:, end)).^2];
+    pairs = double(A(2:end, :) - A(1:end - 1, :)).^2 + double(B(2:end, :) - B(1:end - 1, :)).^2;
+    chromaDiff{d, 3} = [double(A(1, :)).^2 + double(B(1, :)).^2; pairs];
+    chromaDiff{d, 4} = [pairs; double(A(end, :)).^2 + double(B(end, :)).^2];
 end
+clear L A B pairs
 lightEps = min(max(lightDiff{1, 1}, lightDiff{1, 2}), max(lightDiff{2, 3}, lightDiff{2, 4}));
 chromaEps = min(max(chromaDiff{1, 1}, chromaDiff{1, 2}), max(chromaDiff{2, 3}, chromaDiff{2, 4}));
 homo = cell(1, 2);

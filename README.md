@@ -342,10 +342,15 @@ eight TIFF orientations. For every kind `solve-field` reads correctly, the grays
 and the `.axy` are identical to `solve-field`'s, and full solves of eight of them (with the
 original images' commands) give the same solutions.
 
-Camera raw input was tested on Canon EOS 70D CR2 files, the only raw files available: the
-decoded image is identical, pixel for pixel, to `dcraw -4`'s on 48 frames (ISO 100 to 12800,
-including portrait frames), and on 11 star frames of 24 x 37 arcminutes the `.axy` files and
-full solves are identical to `solve-field`'s.
+Camera raw input was tested on five cameras that dcraw 9.28 knows: Canon EOS 70D and EOS 5D Mark II (CR2), Nikon
+D800 (NEF), Pentax 645Z (PEF) and Sony A7R (ARW), 126 frames in all. The decoded image is
+identical, pixel for pixel, to `dcraw -4`'s on every one of them (ISO 100 to 12800, portrait
+frames included). On 11 star frames of the EOS 70D and on the 20 raw images of the
+test set (5 per camera, 0.45 to 20 arcseconds per pixel, fields from 1 to 43
+degrees), the `.axy` files and full solves are identical to `solve-field`'s. The Fujifilm
+GFX100S (RAF, 103 megapixels), which dcraw 9.28 cannot decode, was tested on 5 images of the
+same set by giving `solve-field` a PNG made from the raw file by the port: the `.axy` files and
+solves are identical, which checks everything after the decoding.
 
 ## Known differences
 
@@ -371,9 +376,14 @@ differences below are in secondary outputs and rare edge cases. Each one is unde
 - **The `.axy` header.** `extractStars` writes the header of a `solve-field` run with no options, so ANTWEAK is always T and ANTWEAKO always 2, even with `Tweak=false` or another `TweakOrder`. `solveField` takes these from its options, not from the file.
 - **TIFF orientations 5 to 8.** A TIFF whose Orientation tag turns it by 90 degrees is
   rotated as the TIFF standard says. `solve-field`'s `tifftopnm` (netpbm 11.10) returns a mirrored square crop of it, padded with zeros, so `solve-field` finds different stars. Such files are rare.
-- **Camera raw files of some cameras.** dcraw finds a camera's saturation level in its
-  camera table or, for cameras without one there, in its file decoders, which are not
-  ported; for those cameras the port uses LibRaw's white level, which can differ, and the image then differs from dcraw's by a constant factor. Raw files from cameras dcraw 9.28 does not know (Canon CR3 and most cameras released after 2018) cannot be read by `solve-field` at all; the port reads them with LibRaw's camera data. Only Canon CR2 files (EOS 70D) have been tested.
+- **Camera raw files of untested cameras.** dcraw decides some things per camera: the
+  crop of Canon images, the saturation level, which cameras keep their raw colors, the
+  bit depth of some formats. The port reproduces the rules these come from (dcraw's camera
+  tables, its default saturation, Sony's 12-bit ARW2) and is identical to dcraw on the five
+  cameras tested, but dcraw's per-camera code is not ported line by line, so on another
+  camera the image can differ from dcraw's. Raw files from cameras dcraw 9.28 does not know
+  (Canon CR3 and most cameras released after 2018) cannot be read by
+  `solve-field` at all; the port reads them with LibRaw's camera data.
 - **The plots.** The plots are drawn with MATLAB graphics, so they look like `solve-field`'s but are not pixel-identical.
 
 ## Known limitations
@@ -381,7 +391,7 @@ differences below are in secondary outputs and rare edge cases. Each one is unde
 - A 16-bit TIFF keeps only 8 bits of precision, as in `solve-field`: its `tifftopnm` reads TIFFs through libtiff's 8-bit interface. Faint stars can be lost: on one 16-bit test
   image, 60 stars are found from the TIFF against 253 from the same pixels as a PNG.
   Save 16-bit images as PNG or FITS instead.
-- Converting a camera raw file takes longer than dcraw does: about 12 s for a 20-megapixel image, against 4 s.
+- Converting a camera raw file takes longer than dcraw does: about 10 s for a 20-megapixel image, against 4 s.
 - An 8-bit image (JPEG, 8-bit PNG or TIFF, or 8-bit FITS) with no `DownsampleFactor` uses astrometry.net's sliding-median background, which is slower in MATLAB than in C: about 0.6 s for a 4-megapixel image and up to about 7 s for a 12-megapixel image with a steep background, against 0.3 s. Give `DownsampleFactor` (2 or more) for large images.
 - Long blind searches are the slowest case: a median of about 1.5 times `solve-field`'s time, and up to about 4 times (see [Robustness, Accuracy, and Performance](#robustness-accuracy-and-performance)).
 
@@ -421,6 +431,8 @@ This port would not exist without their algorithm, their code and their index fi
 If you use this software in published work, please cite the astrometry.net paper:
 
 > Lang, D., Hogg, D. W., Mierle, K., Blanton, M., & Roweis, S. 2010, "Astrometry.net: Blind astrometric calibration of arbitrary astronomical images", *The Astronomical Journal*, 139, 1782.
+
+The raw files used for testing (camera raw files from the Canon EOS 5D Mark II, Nikon D800, Pentax 645Z, Sony A7R and Fujifilm GFX100S, and FITS images from an Apogee F16M) are by Wei-Hao Wang (王為豪), who makes his raw astrophotography files available in [his Google Drive folder](https://drive.google.com/drive/folders/0B9-mgz7OQ4fnYzJHLTdwZzRldEU). The test results for them are based on his data.
 
 ## License
 

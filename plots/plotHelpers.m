@@ -300,15 +300,19 @@ classdef plotHelpers
         %   H x W x 3 uint8 array, exactly the figure's size, or throws
         %   plotHelpers:frameSize.
         %
-        %   print -RGBImage at 96 dpi draws the figure off screen in
-        %   logical pixels, so the result does not depend on the display:
-        %   getframe returned physical pixels (scaled by the Windows
-        %   display scaling and limited to the screen's size) and, under
-        %   matlab -batch, sometimes a stale size. For some figure sides
-        %   of 253 pixels or less print returns 1 pixel more, the image
-        %   stretched rather than padded; canvas avoids those sizes.
+        %   print -RGBImage at ScreenPixelsPerInch (96 on Windows, macOS
+        %   and Linux in R2026b) draws the figure off screen in MATLAB's
+        %   logical pixels, one output pixel per figure pixel, the same
+        %   resolution pixelsToPoints converts line widths with. The
+        %   result does not depend on the display: getframe returned
+        %   physical pixels (scaled by the Windows display scaling and
+        %   limited to the screen's size) and, under matlab -batch,
+        %   sometimes a stale size. For some figure sides of 253 pixels
+        %   or less print returns 1 pixel more, the image stretched
+        %   rather than padded; canvas avoids those sizes.
             expectedSize = fig.Position([4, 3]);
-            cdata = print(fig, "-RGBImage", "-r96");
+            resolution = "-r" + get(groot, "ScreenPixelsPerInch");
+            cdata = print(fig, "-RGBImage", resolution);
             if ~isequal(size(cdata, [1, 2]), expectedSize)
                 error("plotHelpers:frameSize", ...
                     "print returned a %dx%d image for a %dx%d figure.", ...

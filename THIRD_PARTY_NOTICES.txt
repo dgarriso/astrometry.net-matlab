@@ -125,9 +125,9 @@ OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 SUCH DAMAGE.
 
 common/readCameraRaw.m ports the raw conversion of dcraw 9.28 (dcraw.c revision
-1.478) that solve-field runs on camera raw files, and common/dcrawSaturation.m
-holds data from dcraw's camera table. None of dcraw's RESTRICTED (Foveon)
-functions are ported. dcraw.c carries the following notice:
+1.478) that solve-field runs on camera raw files, and common/dcrawAdobeCoeff.m
+and common/dcrawCanonCrop.m hold data from dcraw's camera tables. None of
+dcraw's RESTRICTED (Foveon) functions are ported. dcraw.c carries the following notice:
 
    dcraw.c -- Dave Coffin's raw photo decoder
    Copyright 1997-2018 by Dave Coffin, dcoffin a cybercom o net
