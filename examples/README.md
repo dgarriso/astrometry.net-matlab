@@ -30,32 +30,32 @@ These are the solutions astrometry.net 0.97's `solve-field` finds; `solveImage` 
 From this folder, run the example's `solveImage` call:
 
 ```matlab
->> solveImage("AN14977311/AN14977311.jpg", DownsampleFactor=2)
+>> solveImage("AN14977311/AN14977311.jpg", DownsampleFactor=2, ConsoleOutput=true)
 
->> solveImage("AN5775120/AN5775120.jpg", DownsampleFactor=2)
+>> solveImage("AN5775120/AN5775120.jpg", DownsampleFactor=2, ConsoleOutput=true)
 
->> solveImage("AN10901088/AN10901088.jpg", DownsampleFactor=2)
+>> solveImage("AN10901088/AN10901088.jpg", DownsampleFactor=2, ConsoleOutput=true)
 
->> solveImage("AN6732680/AN6732680.jpg", DownsampleFactor=2)
+>> solveImage("AN6732680/AN6732680.jpg", DownsampleFactor=2, ConsoleOutput=true)
 
 >> solveImage("AN6316435/AN6316435.jpg", DownsampleFactor=1, ScaleLow=20, ...
-       ScaleHigh=50, ScaleUnits="degwidth", Parity="neg")
+       ScaleHigh=50, ScaleUnits="degwidth", Parity="neg", ConsoleOutput=true)
 
->> solveImage("AN12209007/AN12209007.fits", DownsampleFactor=2)
+>> solveImage("AN12209007/AN12209007.fits", DownsampleFactor=2, ConsoleOutput=true)
 
 >> solveImage("AN12708079/AN12708079.fits", DownsampleFactor=2, ...
-       RA=218.354, Dec=21.887, Radius=1)
+       RA=218.354, Dec=21.887, Radius=1, ConsoleOutput=true)
 
 >> solveImage("AN9269065/AN9269065.fits", DownsampleFactor=2, ...
        ScaleLow=0.608, ScaleHigh=0.912, ScaleUnits="arcsecperpix", ...
-       RA=108.25, Dec=13.016667, Radius=15)
+       RA=108.25, Dec=13.016667, Radius=15, ConsoleOutput=true)
 
->> solveImage("AN5764984/AN5764984.fits", DownsampleFactor=2)
+>> solveImage("AN5764984/AN5764984.fits", DownsampleFactor=2, ConsoleOutput=true)
 
->> solveImage("AN9515209/AN9515209.fits", DownsampleFactor=2)
+>> solveImage("AN9515209/AN9515209.fits", DownsampleFactor=2, ConsoleOutput=true)
 ```
 
-The scale and position hints in these calls are the ones from the image's original submission; the calls without hints are blind solves. Add `CreatePlots=true` to draw the plots as well, and `ConsoleOutput=true` to print the same console output that astrometry.net's `solve-field` prints. Without `OutputDirectory`, the output files (`.axy`, `.wcs`, `.match`, `.rdls`, `.corr` and `.solved`) are written next to the image; solving it again overwrites them.
+The scale and position hints in these calls are the ones from the image's original submission; the calls without hints are blind solves. Each folder also holds the image's three plots (`-objs.png`, `-indx.png` and `-ngc.png`) as `solveImage` draws them on Linux; add `CreatePlots=true` to draw them again. `ConsoleOutput=true` prints the same console output that astrometry.net's `solve-field` prints. Without `OutputDirectory`, the output files (`.axy`, `.wcs`, `.match`, `.rdls`, `.corr` and `.solved`) are written next to the image; solving it again overwrites them.
 
 ## Credits and licenses
 
