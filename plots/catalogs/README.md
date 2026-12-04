@@ -3,7 +3,7 @@
 The catalog data `plotNgc.m` draws: NGC/IC objects, named bright stars,
 constellation stick figures and constellation boundaries. They are the catalogs
 astrometry.net 0.97 compiles into its `plot-constellations` program, converted
-from its C source files (in its `catalogs/` folder) to MATLAB `.mat` files by
+from its C source files (in its `catalogs/` folder) to MATLAB&reg; `.mat` files by
 `tools/buildPlotCatalogs.m`, with the values unchanged.
 
 The data come from three outside sources, each with its own license, so there
@@ -32,7 +32,7 @@ file. A changed version of this file must also be shared under CC BY-SA 4.0.
 
 - `brightStars`: the names of bright stars from the Western sky culture of
   [Stellarium](https://stellarium.org), with positions and magnitudes from the
-  Hipparcos catalogue (ESA 1997, VizieR I/239), joined by astrometry.net's
+  Hipparcos catalogue (ESA&reg; 1997, VizieR I/239), joined by astrometry.net's
   `brightstars.py` (`brightstars-data.c`).
 - `constellations`: the constellation stick figures (line segments between
   stars, and those stars' positions) of Stellarium's Western sky culture,
@@ -41,7 +41,7 @@ file. A changed version of this file must also be shared under CC BY-SA 4.0.
   astrometry.net's `constellations.c`.
 
 Copyright Stellarium's team. The Stellarium release this data was taken from
-is licensed under the GNU General Public License, version 2 or (at your option)
+is licensed under the GNU&reg; General Public License, version 2 or (at your option)
 any later version (full text of version 2 in `LICENSE-GPL-2.0.txt`).
 Current Stellarium releases offer the Western sky culture's text and data under
 CC BY-SA. A changed version of this file must also be distributed under GPL 2.0

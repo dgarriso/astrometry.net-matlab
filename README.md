@@ -1,8 +1,8 @@
-# Summary
+# astrometry.net Plate Solver for MATLAB
 
-This repo contains a fast, faithful port of the astrometry.net v0.97 plate solver to MATLAB&copy;.  Like astrometry.net's `solve-field` executable, the MATLAB code takes an image of the night sky and returns image metadata including the celestial coordinates (RA and Dec), the image field of view (FOV) in arcminutes, and the orientation. It works for both blind solves and hinted solves and supports most of the command line options that astrometry.net's `solve-field` executable supports.  The MATLAB code has been used to solve over 500 images with the same solutions as `solve-field`, almost all within 1.0e-5 arcseconds (see [Known differences](#known-differences) for the exceptions).  MATLAB execution time is, on average, 1.44 times that of `solve-field`. Approximately 31% of the images actually solve faster in the MATLAB ported code.
+This repo contains a fast, faithful port of the astrometry.net v0.97 plate solver to MATLAB&reg;.  Like astrometry.net's `solve-field` executable, the MATLAB code takes an image of the night sky and returns image metadata including the celestial coordinates (RA and Dec), the image field of view (FOV) in arcminutes, and the orientation. It works for both blind solves and hinted solves and supports most of the command line options that astrometry.net's `solve-field` executable supports.  The MATLAB code has been used to solve over 500 images with the same solutions as `solve-field`, almost all within 1.0e-5 arcseconds (see [Known differences](#known-differences) for the exceptions).  MATLAB execution time is, on average, 1.44 times that of `solve-field`. Approximately 31% of the images actually solve faster in the MATLAB ported code.
 
-The code is written entirely in the MATLAB language and runs on any platform that MATLAB supports (Windows, Mac, and Linux). It does make use of some functions from the Image Processing Toolbox&trade; and the Statistics and Machine Learning Toolbox&trade;. It does not use any mex functions or any calls to external libraries.
+The code is written entirely in the MATLAB language and runs on any platform that MATLAB supports (Windows&reg;, Mac&reg;, and Linux&reg;). It does make use of some functions from the Image Processing Toolbox&trade; and the Statistics and Machine Learning Toolbox&trade;. It does not use any mex functions or any calls to external libraries.
 
 ## The Plate Solving Problem
 
@@ -29,13 +29,13 @@ In 2010, Dustin Lang and David Hoggs and their collaborators published a new app
 * **Index files**. Build the same codes ahead of time from a star catalog for quads of different sizes spread across the whole sky. Store the codes for those quads in a k-d tree.
 * **Fast lookup**. Use a nearest neighbor search to quickly find the catalog quads which match an image quad even among millions of catalog quads. A match is a hypothesis of the image's celestial coordinates.
 * **Bayesian verification**. Using the hypothesized solution, try to predict where other catalog stars should appear in the image.  Comparing the prediction with where stars actually are in the image increases the odds that the match is right.  Only a match with overwhelming high odds (a billion to one by default) will be accepted. Low odds indicate a coincidental match which is rejected.
-* **The final fit**. The matched stars give the image position, scale, and rotation, refined using a simple imaging polynomial (SIP) to account for lens distortion.
+* **The final fit**. The matched stars give the image position, scale, and rotation, refined using a simple imaging polynomial (SIP) to account for edge distortion.
 
 The astrometry.net plate solver (`solve-field.exe`) can solve a wide variety of images. Since 2010, it has grown to be an open-source project and includes the [nova.astrometry.net](https://nova.astrometry.net) website is where users can upload their own images to be solved.  To date, over 16 million images have been solved on the nova.astrometry.net website.  
 
-The astrometry.net software is used by professional and amateur astronomers to
+The astrometry.net software is used by professional and amateur astronomers for
 
-* Recover lost or mislabeled data
+* Recovery of lost or mislabeled data
 * Real-time telescope pointing and tracking
 * astrometry of transient objects (e.g. asteroids, comets, etc.)
 * image stacking
@@ -44,7 +44,7 @@ The astrometry.net software is used by professional and amateur astronomers to
 
 I do some amateur astrophotography myself and I wanted a plate solver to use as a tool in my own imaging pipeline.  The astrometry.net plate solver is the gold standard but is built for Linux. I wanted to run it on Windows but no one, to date, has been able to port the code to Windows. It can be run on Windows using a Linux emulator like Cygwin or WSL. Furthermore, it is a command line program written in C. As a MATLAB user (and not a C programmer), I found it difficult to connect it to other parts of my imaging pipeline written in MATLAB.
 
-For me, MATLAB is the natural choice.  It runs on Windows, MacOS, and Linux, and I use it drive other parts of my imaging pipeline. Having a MATLAB native implementation also allows me to take advantage of other capabilities of MATLAB and specialized functionality available in toolboxes such as Image Processing, Image Acquisition, Statistics and Machine Learning, and Instrument Control. 
+For me, MATLAB is the natural choice.  It runs on Windows, Mac, and Linux, and I use it drive other parts of my imaging pipeline. Having a MATLAB native implementation also allows me to take advantage of other capabilities of MATLAB and specialized functionality available in toolboxes such as Image Processing, Image Acquisition, Statistics and Machine Learning, and Instrument Control. 
 
 ## How the port was created
 
@@ -62,7 +62,7 @@ One of the side benefits of this project was the creation of a document
 
 ## Robustness, Accuracy, and Performance
 
-The MATLAB port has been tested against a local build of the astrometry 0.97 `solve-field`executable using 500 images taken from [nova.astrometry.net](https://nova.astrometry.net). Each program was run with the same optional arguments for each image.  All images in the test set were solved -- blind vs hinted, different image bit-depths, a wide range of FOV's, and from locations all over the sky.
+The MATLAB port has been tested against a local build of the astrometry 0.97 `solve-field` executable using 500 images taken from [nova.astrometry.net](https://nova.astrometry.net). Each program was run with the same optional arguments for each image.  All images in the test set were solved -- blind vs hinted, different image bit-depths, a wide range of FOV's, and from locations all over the sky.
 
 Every one of the 500 solutions is identical to the `solve-field` solution -- the same index files, the same quad, the same matched stars, and the same match statistics. The exceptions are two search counters saved with each match, which are slightly higher in 41 images, and the WCS of the 3 images solved with a SIP order of 4 or 5, which differs by up to 0.13 pixels (see [Known differences](#known-differences)). The WCS solutions of the other 497 images agree to within 1.0e-5 arcseconds.  The extracted star lists (the .axy files) are byte-identical for all 500 images. 
 
@@ -76,7 +76,7 @@ Speed was measured per image by comparing the ratio of the MATLAB solution time 
             blind and hinted, clustered around the line y = x">
 </p>
 
-Both programs were timed on a Debian Linux 13 machine with a 4-core Intel® Core™ i7-7500U processor @ 2.70 GHz and 12 GB of memory.
+Both programs were timed on a Debian&reg; Linux 13 machine with a 4-core Intel&reg; Core&trade; i7-7500U processor @ 2.70 GHz and 12 GB of memory.
 
 ## The Index Files
 
@@ -129,7 +129,7 @@ How do you decide which index files you need?  The solver tries quads whose size
 - Any operating system MATLAB runs on: Windows, macOS or Linux
 - Index files (previous section)
 
-All three of the required products are included in [MATLAB Home](https://www.mathworks.com/products/matlab-home.html). To install:
+All three of the required products are included in [MATLAB&reg; Home&reg;](https://www.mathworks.com/products/matlab-home.html). To install:
 
 1. **Get the code.** Clone or download this repository, then add its folders to the
    MATLAB path:
@@ -237,7 +237,7 @@ The three individual steps are also public functions. You can use them to run in
 
 ## Supported image formats
 
-The image can be a JPEG (`.jpg`, `.jpeg`), PNG (`.png`), TIFF (`.tif`, `.tiff`), FITS (`.fits`, `.fit`, `.fts`) or camera raw file (`.cr2`, `.cr3`, `.nef`, `.nrw`, `.arw`, `.raf`, `.orf`, `.rw2`, `.pef`, `.dng`). JPEG, PNG and TIFF images are converted to grayscale exactly as `solve-field` converts them (with the netpbm tools), so the star list is the same. A raw file is read with the Image Processing Toolbox's `rawread` and converted as `solve-field` converts it with `dcraw -4` (16-bit linear sRGB, with dcraw's demosaicing), which gives the same image as dcraw on the test files; only cameras with a Bayer sensor are supported (not Fujifilm X-Trans or Sigma Foveon). A TIFF is read from its first page, with its Orientation tag applied. Two things to know about TIFF, both the same as in `solve-field`: a 16-bit TIFF
+The image can be a JPEG (`.jpg`, `.jpeg`), PNG (`.png`), TIFF (`.tif`, `.tiff`), FITS (`.fits`, `.fit`, `.fts`) or camera raw file (`.cr2`, `.cr3`, `.nef`, `.nrw`, `.arw`, `.raf`, `.orf`, `.rw2`, `.pef`, `.dng`). JPEG, PNG and TIFF images are converted to grayscale exactly as `solve-field` converts them (with the netpbm tools), so the star list is the same. A raw file is read with the Image Processing Toolbox's `rawread` function and converted as `solve-field` converts it with `dcraw -4` (16-bit linear sRGB, with dcraw's demosaicing), which gives the same image as dcraw on the test files; only cameras with a Bayer sensor are supported (not Fujifilm X-Trans or Sigma Foveon). A TIFF is read from its first page, with its Orientation tag applied. Two things to know about TIFF, both the same as in `solve-field`: a 16-bit TIFF
 keeps only 8 bits of precision (see [Known limitations](#known-limitations)), and floating-point, signed, 32-bit, gray-with-alpha and CMYK TIFFs are not supported. For 16-bit data, PNG or FITS is the better choice.
 
 ## Optional arguments
@@ -342,12 +342,12 @@ eight TIFF orientations. For every kind `solve-field` reads correctly, the grays
 and the `.axy` are identical to `solve-field`'s, and full solves of eight of them (with the
 original images' commands) give the same solutions.
 
-Camera raw input was tested on five cameras that dcraw 9.28 knows: Canon EOS 70D and EOS 5D Mark II (CR2), Nikon
-D800 (NEF), Pentax 645Z (PEF) and Sony A7R (ARW), 126 frames in all. The decoded image is
+Camera raw input was tested on five cameras that dcraw 9.28 knows: Canon&reg; EOS 70D and EOS 5D Mark II (CR2), Nikon&reg;
+D800 (NEF), Pentax&reg; 645Z (PEF) and Sony&reg; A7R (ARW), 126 frames in all. The decoded image is
 identical, pixel for pixel, to `dcraw -4`'s on every one of them (ISO 100 to 12800, portrait
 frames included). On 11 star frames of the EOS 70D and on the 20 raw images of the
 test set (5 per camera, 0.45 to 20 arcseconds per pixel, fields from 1 to 43
-degrees), the `.axy` files and full solves are identical to `solve-field`'s. The Fujifilm
+degrees), the `.axy` files and full solves are identical to `solve-field`'s. The FUJIFILM&reg;
 GFX100S (RAF, 103 megapixels), which dcraw 9.28 cannot decode, was tested on 5 images of the
 same set by giving `solve-field` a PNG made from the raw file by the port: the `.axy` files and
 solves are identical, which checks everything after the decoding.
@@ -432,7 +432,7 @@ If you use this software in published work, please cite the astrometry.net paper
 
 > Lang, D., Hogg, D. W., Mierle, K., Blanton, M., & Roweis, S. 2010, "Astrometry.net: Blind astrometric calibration of arbitrary astronomical images", *The Astronomical Journal*, 139, 1782.
 
-The raw files used for testing (camera raw files from the Canon EOS 5D Mark II, Nikon D800, Pentax 645Z, Sony A7R and Fujifilm GFX100S, and FITS images from an Apogee F16M) are by Wei-Hao Wang (王為豪), who makes his raw astrophotography files available in [his Google Drive folder](https://drive.google.com/drive/folders/0B9-mgz7OQ4fnYzJHLTdwZzRldEU). The test results for them are based on his data.
+The raw files used for testing (camera raw files from the Canon EOS 5D Mark II, Nikon D800, Pentax 645Z, Sony A7R and Fujifilm GFX100S, and FITS images from an Apogee F16M) are by Wei-Hao Wang (王為豪), who makes his raw astrophotography files available in [his Google Drive&trade; folder](https://drive.google.com/drive/folders/0B9-mgz7OQ4fnYzJHLTdwZzRldEU). The test results for them are based on his data.
 
 ## License
 

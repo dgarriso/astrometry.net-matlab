@@ -25,7 +25,7 @@ These are the solutions astrometry.net 0.97's `solve-field` finds; `solveImage` 
 | AN5764984 | 84.75365 | −2.15419 | 3.42° × 1.92° | 4112 |
 | AN9515209 | 183.93820 | 13.06430 | 30.0′ × 30.1′ | 5206 |
 
-## Solving the examples in MATLAB
+## Solving the examples in MATLAB&reg;
 
 From this folder, run the example's `solveImage` call:
 
@@ -55,7 +55,7 @@ From this folder, run the example's `solveImage` call:
 >> solveImage("AN9515209/AN9515209.fits", DownsampleFactor=2, ConsoleOutput=true)
 ```
 
-The scale and position hints in these calls are the ones from the image's original submission; the calls without hints are blind solves. Each folder also holds the image's three plots (`-objs.png`, `-indx.png` and `-ngc.png`) as `solveImage` draws them on Linux; add `CreatePlots=true` to draw them again. `ConsoleOutput=true` prints the same console output that astrometry.net's `solve-field` prints. Without `OutputDirectory`, the output files (`.axy`, `.wcs`, `.match`, `.rdls`, `.corr` and `.solved`) are written next to the image; solving it again overwrites them.
+The scale and position hints in these calls are the ones from the image's original submission; the calls without hints are blind solves. Each folder also holds the image's three plots (`-objs.png`, `-indx.png` and `-ngc.png`) as `solveImage` draws them.  Add `CreatePlots=true` to draw them again. `ConsoleOutput=true` prints the same console output that astrometry.net's `solve-field` prints. Without `OutputDirectory`, the output files (`.axy`, `.wcs`, `.match`, `.rdls`, `.corr` and `.solved`) are written next to the image; solving it again overwrites them.
 
 ## Credits and licenses
 
